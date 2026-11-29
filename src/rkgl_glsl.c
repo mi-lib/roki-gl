@@ -134,7 +134,7 @@ void rkglShaderSetUniform1i(GLuint shader, const char *varname, int val)
 
 void rkglShaderSetUniform1f(GLuint shader, const char *varname, float val)
 {
-  GLfloat var;
+  GLint var;
   var = glGetUniformLocation( shader, varname );
   glUniform1f( var, val );
 }

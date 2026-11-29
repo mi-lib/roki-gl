@@ -54,4 +54,37 @@ __ROKI_GL_EXPORT void rkglShadowDraw(rkglShadow *shadow, rkglCamera *cam, rkglLi
 
 __END_DECLS
 
+/*! \struct rkglMirror
+ * \brief parameters for planar mirror reflection.
+ */
+ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglMirror ){
+  int width;             /* texture width */
+  int height;            /* texture height */
+  zVec3D norm;           /* normal vector of the mirror plane */
+  double offset;         /* offset of the mirror plane (norm^T x = offset) */
+  double reflectivity;   /* reflectivity at the normal incidence */
+  double roughness;      /* spread of reflected images per distance from the mirror plane */
+  /*! @cond */
+  GLuint texid;          /* texture name of reflected image */
+  GLuint depthid;        /* texture name of depth of reflected image */
+  GLuint fb;             /* framebuffer name */
+  GLuint shader_program; /* shader program in GLSL */
+  GLfloat _projinv[16];  /* inverse of the oblique projection matrix for reflection */
+  GLfloat _plane[4];     /* mirror plane in the eye frame */
+  bool _active;          /* whether the camera is on the reflective side */
+  /*! @endcond */
+};
+
+__BEGIN_DECLS
+
+#define rkglMirrorSetReflectivity(m,r) ( (m)->reflectivity = (r) )
+#define rkglMirrorSetRoughness(m,r)    ( (m)->roughness = (r) )
+
+#ifdef __ROKI_GL_USE_GLEW
+/* planar mirror with GLSL */
+#include <roki_gl/rkgl_glsl_mirror.h>
+#endif /* __ROKI_GL_USE_GLEW */
+
+__END_DECLS
+
 #endif /* __RKGL_ENVMAP_H__ */

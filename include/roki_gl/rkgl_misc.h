@@ -34,9 +34,23 @@ __ROKI_GL_EXPORT void rkglReadBuffer(GLuint type, int x, int  y, int width, int 
 /* matrix operation */
 
 /* why does not OpenGL have glMultInvMatrixd() ? */
-__ROKI_GL_EXPORT void rkglInvTranslated(double m[], double *x, double *y, double *z);
-__ROKI_GL_EXPORT void rkglMultInvMatrixd(double m[]);
-__ROKI_GL_EXPORT void rkglXformInvd(double m[], double p[], double px[]);
+/* NOTE: m is supposed to be a rigid transformation matrix (no scaling nor perspective). */
+__ROKI_GL_EXPORT void rkglInvTranslated(const double m[16], double *x, double *y, double *z);
+__ROKI_GL_EXPORT void rkglMultInvMatrixd(const double m[16]);
+__ROKI_GL_EXPORT void rkglXformInvd(const double m[16], const double p[3], double px[3]);
+
+/*! \brief inverse of a projection matrix.
+ *
+ * rkglXformInvProjectiond() solves p x = v for a homogeneous vector x, namely, x = p^-1 v.
+ * rkglInvProjectiond() computes the inverse matrix of p and puts it into inv.
+ * p is supposed to be a projection matrix in column-major order made by glFrustum() or glOrtho(),
+ * except that the third row can be arbitrary. Namely, p[1], p[3], p[4], and p[7] have to be zero.
+ * \return
+ * rkglXformInvProjectiond() and rkglInvProjectiond() return the false value if p is singular, or
+ * the true value otherwise.
+ */
+__ROKI_GL_EXPORT bool rkglXformInvProjectiond(const double p[16], const double v[4], double x[4]);
+__ROKI_GL_EXPORT bool rkglInvProjectiond(const double p[16], double inv[16]);
 
 /*! \brief translate coordinates. */
 __ROKI_GL_EXPORT void rkglTranslate(zVec3D *v);
