@@ -293,7 +293,7 @@ __ROKI_GL_EXPORT rkglCamera *rkgl_default_camera;
 #define ZTK_KEY_ROKIGL_CAMERA_ROT        "rot"
 #define ZTK_KEY_ROKIGL_CAMERA_FRAME      "frame"
 
-/*! \brief read a 3D shape from a ZTK format processor. */
+/*! \brief read a camera from a ZTK format processor. */
 __ROKI_GL_EXPORT rkglCamera *rkglCameraFromZTK(rkglCamera *camera, ZTK *ztk);
 
 /*! \brief print out a camera to a file. */

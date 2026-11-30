@@ -30,6 +30,15 @@ __ROKI_GL_EXPORT void rkglMaterial(zOpticalInfo *oi);
 
 __END_DECLS
 
+/*! \brief save the currently enabled lighting information. */
+#define rkglSaveLighting( __flag ) do{\
+  if( ( *(__flag) = glIsEnabled( GL_LIGHTING ) ) ) glDisable( GL_LIGHTING );\
+} while(0)
+/*! \brief load the previously enabled lighting information. */
+#define rkglLoadLighting( __flag ) do{\
+  if( __flag ) glEnable( GL_LIGHTING );\
+} while(0)
+
 /*! \struct rkglLight
  * \brief light source class.
  */
@@ -39,19 +48,21 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglLight ){
   GLfloat ambient[4];
   GLfloat diffuse[4];
   GLfloat specular[4];
-  GLfloat dir[4];
+  bool is_spotlight;
+  GLfloat direction[4];
   GLfloat cutoffangle;
   GLfloat exponent;
+  bool is_attenuated;
   GLfloat attenuation[3];
 #ifdef __cplusplus
+  rkglLight();
+  ~rkglLight();
   void setPos(GLdouble x, GLdouble y, GLdouble z);
   void setAmbient(GLdouble red, GLdouble green, GLdouble blue);
   void setDiffuse(GLdouble red, GLdouble green, GLdouble blue);
   void setSpecular(GLdouble red, GLdouble green, GLdouble blue);
   void setDirection(double x, double y, double z);
   bool create(GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb);
-  bool create(uint n, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb);
-  void load();
   void setAttenuation(GLfloat att_const, GLfloat att_lin, GLfloat att_quad);
   void setAttenuationConst(GLfloat att_const);
   void setAttenuationLinear(GLfloat att_linear);
@@ -64,50 +75,144 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglLight ){
 
 __BEGIN_DECLS
 
+/*! \brief set parameters of a light source.
+ *
+ * The following macros only set parameters of a light source \a light. They are sent to the GL
+ * server when rkglLightPut() is called.
+ *
+ * rkglLightSetPos() sets the position of \a light.
+ * rkglLightSetAmbient(), rkglLightSetDiffuse() and rkglLightSetSpecular() set the ambient, diffuse
+ * and specular colors of \a light, respectively.
+ * rkglLightSetDirection(), rkglLightSetCutoffAngle() and rkglLightSetExponent() set the direction,
+ * the cut-off angle (in degree) and the exponent of \a light as a spot light, respectively.
+ * rkglLightSetSpot() sets all of them at once.
+ * rkglLightSetAttenuation() sets the constant, linear and quadratic coefficients of attenuation of
+ * \a light. The linear and quadratic coefficients are normalized by the distance of the light
+ * source from the origin (in Manhattan and Euclidean norm, respectively), so that they are
+ * rates at the origin.
+ * rkglLightSetAttenuationConst(), rkglLightSetAttenuationLinear() and rkglLightSetAttenuationQuad()
+ * set one of the coefficients and zero the others.
+ */
+#define rkglLightSetPos(light,x,y,z)       rkglFloat3To4( (light)->pos, x, y, z )
+#define rkglLightSetAmbient(light,r,g,b)   rkglFloat3To4( (light)->ambient, r, g, b )
+#define rkglLightSetDiffuse(light,r,g,b)   rkglFloat3To4( (light)->diffuse, r, g, b )
+#define rkglLightSetSpecular(light,r,g,b)  rkglFloat3To4( (light)->specular, r, g, b )
+
+#define rkglLightSetDirection(light,x,y,z) do{ \
+  rkglFloat3To4( (light)->direction, x, y, z ); \
+  (light)->is_spotlight = true; \
+} while(0)
+#define rkglLightSetCutoffAngle(light,val) do{ \
+  (light)->cutoffangle = (val); \
+  (light)->is_spotlight = true; \
+} while(0)
+#define rkglLightSetExponent(light,val) do{ \
+  (light)->exponent = (val); \
+  (light)->is_spotlight = true; \
+} while(0)
+#define rkglLightSetSpot(light,dx,dy,dz,cutoffangle,exponent) do{ \
+  rkglLightSetDirection( light, dx, dy, dz ); \
+  rkglLightSetCutoffAngle( light, cutoffangle ); \
+  rkglLightSetExponent( light, exponent ); \
+} while(0)
+
+#define rkglLightSetAttenuation(light,att_const,att_lin,att_quad) do{ \
+  rkglFloat3( (light)->attenuation, att_const, att_lin, att_quad ); \
+  (light)->is_attenuated = true; \
+} while(0)
+#define rkglLightSetAttenuationConst(light,a)  rkglLightSetAttenuation( light, a, 0, 0 )
+#define rkglLightSetAttenuationLinear(light,a) rkglLightSetAttenuation( light, 0, a, 0 )
+#define rkglLightSetAttenuationQuad(light,a)   rkglLightSetAttenuation( light, 0, 0, a )
+
+/*! \brief load colors of a light source to the GL server. */
+#define rkglLightLoad(light) do{ \
+  glLightfv( (light)->id, GL_AMBIENT,  (light)->ambient ); \
+  glLightfv( (light)->id, GL_DIFFUSE,  (light)->diffuse ); \
+  glLightfv( (light)->id, GL_SPECULAR, (light)->specular ); \
+} while(0)
+
+/*! \brief initialize a light source.
+ *
+ * rkglLightInit() initializes a light source \a light with the default values of OpenGL for
+ * GL_LIGHT0. No identifier of the GL server is assigned to \a light, and no GL function is called.
+ */
+__ROKI_GL_EXPORT rkglLight *rkglLightInit(rkglLight *light);
+
+/*! \brief create a light source.
+ *
+ * rkglLightCreate() initializes a light source \a light, assigns an identifier of the GL server
+ * to it, and sets its ambient, diffuse and specular colors.
+ * \return
+ * rkglLightCreate() returns the false value if no more light source is available, or the true
+ * value otherwise.
+ */
+__ROKI_GL_EXPORT bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb);
+
+/*! \brief destroy a light source.
+ *
+ * rkglLightDestroy() disables a light source \a light and releases its identifier, which can be
+ * assigned to another light source afterward.
+ */
+__ROKI_GL_EXPORT void rkglLightDestroy(rkglLight *light);
+
+/*! \brief number of light sources.
+ *
+ * rkglLightNum() returns the number of identifiers of light sources from GL_LIGHT0 to the last one
+ * in use, which includes released ones in between.
+ */
 __ROKI_GL_EXPORT int rkglLightNum(void);
 
-#define rkglLightSetPos(l,x,y,z) do{\
-  (l)->pos[0] = (x); (l)->pos[1] = (y); (l)->pos[2] = (z); (l)->pos[3] = 1;\
-} while(0)
-#define rkglLightSetAmbient(l,r,g,b) do{\
-  (l)->ambient[0] = (r); (l)->ambient[1] = (g); (l)->ambient[2] = (b); (l)->ambient[3] = 1;\
-} while(0)
-#define rkglLightSetDiffuse(l,r,g,b) do{\
-  (l)->diffuse[0] = (r); (l)->diffuse[1] = (g); (l)->diffuse[2] = (b); (l)->diffuse[3] = 1;\
-} while(0)
-#define rkglLightSetSpecular(l,r,g,b) do{\
-  (l)->specular[0] = (r); (l)->specular[1] = (g); (l)->specular[2] = (b); (l)->specular[3] = 1;\
-} while(0)
-#define rkglLightSetDir(l,x,y,z) do{\
-  (l)->dir[0] = (x); (l)->dir[1] = (y); (l)->dir[2] = (z); (l)->dir[3] = 1;\
-} while(0)
-
-__ROKI_GL_EXPORT bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb);
-__ROKI_GL_EXPORT bool rkglLightCreateExtra(rkglLight *light, uint n, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb);
-
-__ROKI_GL_EXPORT void rkglLightLoad(rkglLight *light);
-
-__ROKI_GL_EXPORT void rkglLightSetAttenuation(rkglLight *light, GLfloat att_const, GLfloat att_lin, GLfloat att_quad);
-#define rkglLightSetAttenuationConst(l,a)  rkglLightSetAttenuation( (l), (a), 0.0, 0.0 )
-#define rkglLightSetAttenuationLinear(l,a) rkglLightSetAttenuation( (l), 0.0, (a)/(fabs((l)->pos[0])+fabs((l)->pos[1])+fabs((l)->pos[2])), 0.0 )
-#define rkglLightSetAttenuationQuad(l,a)   rkglLightSetAttenuation( (l), 0.0, 0.0, (a)/(zSqr((l)->pos[0])+zSqr((l)->pos[1])+zSqr((l)->pos[2])) )
-
-__ROKI_GL_EXPORT void rkglLightSetSpot(rkglLight *light, double lx, double ly, double lz, double cutoffangle, double exponent);
-
+/*! \brief put a light source.
+ *
+ * rkglLightPut() sends all parameters of a light source \a light to the GL server. If no identifier
+ * has been assigned to \a light yet, it assigns one. The position and the direction are transformed
+ * by the current model-view matrix, so that it has to be called after the camera is put.
+ */
 __ROKI_GL_EXPORT void rkglLightPut(rkglLight *light);
 
+/*! \brief move a light source. */
 __ROKI_GL_EXPORT void rkglLightMove(rkglLight *light, GLfloat x, GLfloat y, GLfloat z);
 
-/*
-void rkglLightFRead(FILE *fp);
-*/
+/* parse ZTK format */
 
-#define rkglSaveLighting( __flag ) do{\
-  if( ( *(__flag) = glIsEnabled( GL_LIGHTING ) ) ) glDisable( GL_LIGHTING );\
-} while(0)
-#define rkglLoadLighting( __flag ) do{\
-  if( __flag ) glEnable( GL_LIGHTING );\
-} while(0)
+#define ZTK_TAG_ROKIGL_LIGHT             "roki-gl::light"
+
+#define ZTK_KEY_ROKIGL_LIGHT_POS         "pos"
+#define ZTK_KEY_ROKIGL_LIGHT_AMBIENT     "ambient"
+#define ZTK_KEY_ROKIGL_LIGHT_DIFFUSE     "diffuse"
+#define ZTK_KEY_ROKIGL_LIGHT_SPECULAR    "specular"
+#define ZTK_KEY_ROKIGL_LIGHT_DIRECTION   "direction"
+#define ZTK_KEY_ROKIGL_LIGHT_CUTOFFANGLE "cutoffangle"
+#define ZTK_KEY_ROKIGL_LIGHT_EXPONENT    "exponent"
+#define ZTK_KEY_ROKIGL_LIGHT_ATTENUATION "attenuation"
+
+/*! \brief read a lighting information from a ZTK format processor.
+ * No GL function is called, and no identifier is assigned until rkglLightPut() is called. */
+__ROKI_GL_EXPORT rkglLight *rkglLightFromZTK(rkglLight *light, ZTK *ztk);
+
+/*! \brief print out a lighting information to a file. */
+__ROKI_GL_EXPORT void rkglLightFPrintZTK(FILE *fp, const rkglLight *light);
+
+__END_DECLS
+
+/* light array */
+ZEDA_DEF_ARRAY_CLASS( rkglLightArray, rkglLight );
+
+__BEGIN_DECLS
+
+/*! \brief allocate an array of lights. */
+__ROKI_GL_EXPORT bool rkglLightArrayAlloc(rkglLightArray *lightarray, int num);
+/*! \brief free an array of lights after destroying all of them. */
+__ROKI_GL_EXPORT void rkglLightArrayFree(rkglLightArray *lightarray);
+
+/*! \brief read properties of lights from a ZTK format processor. */
+__ROKI_GL_EXPORT bool rkglLightArrayFromZTK(rkglLightArray *lightarray, ZTK *ztk);
+/*! \brief print properties of lights out to a file. */
+__ROKI_GL_EXPORT void rkglLightArrayFPrintZTK(FILE *fp, const rkglLightArray *lightarray);
+/*! \brief read multiple lights from a ZTK format file. */
+__ROKI_GL_EXPORT rkglLightArray *rkglLightArrayReadZTK(rkglLightArray *lightarray, const char filename[]);
+/*! \brief write multiple lights to a ZTK format file. */
+__ROKI_GL_EXPORT bool rkglLightArrayWriteZTK(const rkglLightArray *lightarray, const char filename[]);
 
 /* fog effect */
 
@@ -118,14 +223,14 @@ __ROKI_GL_EXPORT void rkglFogLinear(GLfloat r, GLfloat g, GLfloat b, GLfloat den
 __END_DECLS
 
 #ifdef __cplusplus
+inline rkglLight::rkglLight(){ rkglLightInit( this ); }
+inline rkglLight::~rkglLight(){}
 inline void rkglLight::setPos(GLdouble x, GLdouble y, GLdouble z){ rkglLightSetPos( this, x, y, z ); }
 inline void rkglLight::setAmbient(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetAmbient( this, red, green, blue ); }
 inline void rkglLight::setDiffuse(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetDiffuse( this, red, green, blue ); }
 inline void rkglLight::setSpecular(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetSpecular( this, red, green, blue ); }
-inline void rkglLight::setDirection(double x, double y, double z){ rkglLightSetDir( this, x, y, z ); }
+inline void rkglLight::setDirection(double x, double y, double z){ rkglLightSetDirection( this, x, y, z ); }
 inline bool rkglLight::create(GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb){ return rkglLightCreate( this, ar, ag, ab, dr, dg, db, sr, sg, sb ); }
-inline bool rkglLight::create(uint n, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb){ return rkglLightCreateExtra( this, n, ar, ag, ab, dr, dg, db, sr, sg, sb ); }
-inline void rkglLight::load(){ rkglLightLoad( this ); }
 inline void rkglLight::setAttenuation(GLfloat att_const, GLfloat att_lin, GLfloat att_quad){ rkglLightSetAttenuation( this, att_const, att_lin, att_quad ); }
 inline void rkglLight::setAttenuationConst(GLfloat att_const){ rkglLightSetAttenuationConst( this, att_const ); }
 inline void rkglLight::setAttenuationLinear(GLfloat att_lin){ rkglLightSetAttenuationLinear( this, att_lin ); }

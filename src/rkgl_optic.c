@@ -77,105 +77,332 @@ void rkglMaterial(zOpticalInfo *oi)
 
 /* lighting */
 
-ZDEF_STRUCT( , rkglLightPool ){
-  GLenum id;
-  bool in_use;
-};
-static rkglLightPool _rkgl_light_pool[] = {
-  { GL_LIGHT0, false },
-  { GL_LIGHT1, false },
-  { GL_LIGHT2, false },
-  { GL_LIGHT3, false },
-  { GL_LIGHT4, false },
-  { GL_LIGHT5, false },
-  { GL_LIGHT6, false },
-  { GL_LIGHT7, false },
-  { 0, false },
-};
-
-static void _rkglLightCreate(rkglLight *light, uint id, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb)
+/* initialize a light. */
+rkglLight *rkglLightInit(rkglLight *light)
 {
-  glEnable( ( light->id = id ) );
+  light->id = 0; /* not assigned */
+  rkglFloat4( light->pos, 0, 0, 1, 0 );
+  rkglFloat3To4( light->ambient, 0, 0, 0 );
+  rkglFloat3To4( light->diffuse, 1, 1, 1 );
+  rkglFloat3To4( light->specular, 1, 1, 1 );
+  light->is_spotlight = false;
+  rkglFloat3To4( light->direction, 0, 0, -1 );
+  light->cutoffangle = 180;
+  light->exponent = 0;
+  light->is_attenuated = false;
+  rkglFloat3( light->attenuation, 1, 0, 0 );
+  return light;
+}
+
+/* identifiers of light sources in use (the i-th bit for GL_LIGHT0+i) */
+static unsigned long __rkgl_light_in_use = 0;
+
+/* assign a new light. */
+static GLenum _rkglLightNew(void)
+{
+  GLint num_max_light;
+  int i;
+
+  glGetIntegerv( GL_MAX_LIGHTS, &num_max_light );
+  if( num_max_light > (int)( sizeof(__rkgl_light_in_use) * 8 ) )
+    num_max_light = sizeof(__rkgl_light_in_use) * 8;
+  for( i=0; i<num_max_light; i++ )
+    if( !( __rkgl_light_in_use & ( 1UL << i ) ) ){
+      __rkgl_light_in_use |= 1UL << i;
+      glEnable( GL_LIGHT0 + i );
+      return GL_LIGHT0 + i;
+    }
+  ZRUNERROR( "no more light source available" );
+  return 0;
+}
+
+/* release a light. */
+static void _rkglLightRelease(GLenum id)
+{
+  GLfloat black[] = { 0, 0, 0, 1 };
+
+  /* zero colors so that shaders iterating over lights ignore it */
+  glLightfv( id, GL_AMBIENT,  black );
+  glLightfv( id, GL_DIFFUSE,  black );
+  glLightfv( id, GL_SPECULAR, black );
+  glDisable( id );
+  __rkgl_light_in_use &= ~( 1UL << ( id - GL_LIGHT0 ) );
+}
+
+/* count the number of light sources up to the last one in use. */
+int rkglLightNum(void)
+{
+  int num;
+
+  for( num=0; num<(int)( sizeof(__rkgl_light_in_use) * 8 ) && ( __rkgl_light_in_use >> num ); num++ );
+  return num;
+}
+
+/* create a light source. */
+bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb)
+{
+  rkglLightInit( light );
+  if( ( light->id = _rkglLightNew() ) == 0 ) return false;
   rkglLightSetAmbient( light, ar, ag, ab );
   rkglLightSetDiffuse( light, dr, dg, db );
   rkglLightSetSpecular( light, sr, sg, sb );
   rkglLightLoad( light );
-  rkglLightSetAttenuation( light, 1.0, 0.0, 0.0 );
-  rkglLightSetSpot( light, 0, 0, 0, 180, 0 );
-}
-
-bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb)
-{
-  rkglLightPool *lp;
-
-  for( lp=_rkgl_light_pool; lp->in_use; lp++ ){
-    if( lp->id == 0 ){
-      ZRUNWARN( "no more reserved light object available" );
-      ZRUNWARN( "use rkglLightCreateExtra()" );
-      return false;
-    }
-  }
-  lp->in_use = true;
-  _rkglLightCreate( light, lp->id, ar, ag, ab, dr, dg, db, sr, sg, sb );
   return true;
 }
 
-bool rkglLightCreateExtra(rkglLight *light, uint i, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb)
+/* destroy a light source. */
+void rkglLightDestroy(rkglLight *light)
 {
-  if( i < 1 ){
-    ZRUNERROR( "extra light identifier has to be more than or equal to 1" );
-    return false;
+  if( light->id != 0 ) _rkglLightRelease( light->id );
+  rkglLightInit( light );
+}
+
+/* send attenuation coefficients of a light source to the GL server. */
+static void _rkglLightPutAttenuation(rkglLight *light)
+{
+  GLfloat d1 = 0, d2 = 0;
+
+  if( light->pos[3] != 0 ){ /* attenuation is ignored for a directional light */
+    d1 = fabs(light->pos[0]) + fabs(light->pos[1]) + fabs(light->pos[2]);
+    d2 = zSqr(light->pos[0]) + zSqr(light->pos[1]) + zSqr(light->pos[2]);
   }
-  if( i > GL_MAX_LIGHTS - 8 ){
-    ZRUNERROR( "no more light object available" );
-    return false;
-  }
-  _rkglLightCreate( light, GL_LIGHT7 + i, ar, ag, ab, dr, dg, db, sr, sg, sb );
-  return true;
+  glLightf( light->id, GL_CONSTANT_ATTENUATION, light->attenuation[0] );
+  glLightf( light->id, GL_LINEAR_ATTENUATION,    d1 > 0 ? light->attenuation[1] / d1 : light->attenuation[1] );
+  glLightf( light->id, GL_QUADRATIC_ATTENUATION, d2 > 0 ? light->attenuation[2] / d2 : light->attenuation[2] );
 }
 
-int rkglLightNum(void)
-{
-  int count = 0;
-  rkglLightPool *lp;
-
-  for( lp=_rkgl_light_pool; lp->in_use && lp->id!=0; lp++, count++ );
-  return count;
-}
-
-void rkglLightLoad(rkglLight *light)
-{
-  glLightfv( light->id, GL_AMBIENT,  light->ambient );
-  glLightfv( light->id, GL_DIFFUSE,  light->diffuse );
-  glLightfv( light->id, GL_SPECULAR, light->specular );
-}
-
-void rkglLightSetAttenuation(rkglLight *light, GLfloat att_const, GLfloat att_lin, GLfloat att_quad)
-{
-  glLightf( light->id, GL_CONSTANT_ATTENUATION,  ( light->attenuation[0] = att_const ) );
-  glLightf( light->id, GL_LINEAR_ATTENUATION,    ( light->attenuation[1] = att_lin   ) );
-  glLightf( light->id, GL_QUADRATIC_ATTENUATION, ( light->attenuation[2] = att_quad  ) );
-}
-
-void rkglLightSetSpot(rkglLight *light, double lx, double ly, double lz, double cutoffangle, double exponent)
-{
-  rkglLightSetDir( light, lx, ly, lz );
-  light->cutoffangle = cutoffangle;
-  light->exponent = exponent;
-}
-
+/* put a light source. */
 void rkglLightPut(rkglLight *light)
 {
+  if( light->id == 0 && ( light->id = _rkglLightNew() ) == 0 ) return;
+  glEnable( light->id ); /* for another GL context */
   glLightfv( light->id, GL_POSITION, light->pos );
-  glLightfv( light->id, GL_SPOT_DIRECTION, light->dir );
-  glLightf( light->id, GL_SPOT_CUTOFF, light->cutoffangle );
-  glLightf( light->id, GL_SPOT_EXPONENT, light->exponent );
+  rkglLightLoad( light );
+  glLightfv( light->id, GL_SPOT_DIRECTION, light->direction );
+  glLightf(  light->id, GL_SPOT_CUTOFF,    light->cutoffangle );
+  glLightf(  light->id, GL_SPOT_EXPONENT,  light->exponent );
+  _rkglLightPutAttenuation( light );
 }
 
+/* move a light source (TO BE REMOVED). */
 void rkglLightMove(rkglLight *light, GLfloat x, GLfloat y, GLfloat z)
 {
   rkglLightSetPos( light, x, y, z );
   rkglLightPut( light );
+}
+
+/* parse ZTK format */
+
+static void *_rkglLightPosFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double x, y, z;
+  x = ZTKDouble(ztk);
+  y = ZTKDouble(ztk);
+  z = ZTKDouble(ztk);
+  rkglLightSetPos( (rkglLight*)obj, x, y, z );
+  return obj;
+}
+static void *_rkglLightAmbientFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double r, g, b;
+  r = ZTKDouble(ztk);
+  g = ZTKDouble(ztk);
+  b = ZTKDouble(ztk);
+  rkglLightSetAmbient( (rkglLight*)obj, r, g, b );
+  return obj;
+}
+static void *_rkglLightDiffuseFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double r, g, b;
+  r = ZTKDouble(ztk);
+  g = ZTKDouble(ztk);
+  b = ZTKDouble(ztk);
+  rkglLightSetDiffuse( (rkglLight*)obj, r, g, b );
+  return obj;
+}
+static void *_rkglLightSpecularFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double r, g, b;
+  r = ZTKDouble(ztk);
+  g = ZTKDouble(ztk);
+  b = ZTKDouble(ztk);
+  rkglLightSetSpecular( (rkglLight*)obj, r, g, b );
+  return obj;
+}
+static void *_rkglLightDirectionFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double x, y, z;
+  x = ZTKDouble(ztk);
+  y = ZTKDouble(ztk);
+  z = ZTKDouble(ztk);
+  rkglLightSetDirection( (rkglLight*)obj, x, y, z );
+  return obj;
+}
+static void *_rkglLightCutoffAngleFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double val;
+  val = ZTKDouble(ztk);
+  rkglLightSetCutoffAngle( (rkglLight*)obj, val );
+  return obj;
+}
+static void *_rkglLightExponentFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double val;
+  val = ZTKDouble(ztk);
+  rkglLightSetExponent( (rkglLight*)obj, val );
+  return obj;
+}
+static void *_rkglLightAttenuationFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double ac, al, aq;
+  ac = ZTKDouble(ztk);
+  al = ZTKDouble(ztk);
+  aq = ZTKDouble(ztk);
+  rkglLightSetAttenuation( (rkglLight*)obj, ac, al, aq );
+  return obj;
+}
+
+static bool _rkglLightPosFPrint(FILE *fp, int i, const void *obj){
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->pos[0], ((rkglLight*)obj)->pos[1], ((rkglLight*)obj)->pos[2] );
+  return true;
+}
+static bool _rkglLightAmbientFPrint(FILE *fp, int i, const void *obj){
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->ambient[0], ((rkglLight*)obj)->ambient[1], ((rkglLight*)obj)->ambient[2] );
+  return true;
+}
+static bool _rkglLightDiffuseFPrint(FILE *fp, int i, const void *obj){
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->diffuse[0], ((rkglLight*)obj)->diffuse[1], ((rkglLight*)obj)->diffuse[2] );
+  return true;
+}
+static bool _rkglLightSpecularFPrint(FILE *fp, int i, const void *obj){
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->specular[0], ((rkglLight*)obj)->specular[1], ((rkglLight*)obj)->specular[2] );
+  return true;
+}
+static bool _rkglLightDirectionFPrint(FILE *fp, int i, const void *obj){
+  if( !((rkglLight*)obj)->is_spotlight ) return false;
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->direction[0], ((rkglLight*)obj)->direction[1], ((rkglLight*)obj)->direction[2] );
+  return true;
+}
+static bool _rkglLightCutoffAngleFPrint(FILE *fp, int i, const void *obj){
+  if( !((rkglLight*)obj)->is_spotlight ) return false;
+  fprintf( fp, "%g\n", ((rkglLight*)obj)->cutoffangle );
+  return true;
+}
+static bool _rkglLightExponentFPrint(FILE *fp, int i, const void *obj){
+  if( !((rkglLight*)obj)->is_spotlight ) return false;
+  fprintf( fp, "%g\n", ((rkglLight*)obj)->exponent );
+  return true;
+}
+static bool _rkglLightAttenuationFPrint(FILE *fp, int i, const void *obj){
+  if( !((rkglLight*)obj)->is_attenuated ) return false;
+  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->attenuation[0], ((rkglLight*)obj)->attenuation[1], ((rkglLight*)obj)->attenuation[2] );
+  return true;
+}
+
+static const ZTKPrp __ztk_prp_light[] = {
+  { ZTK_KEY_ROKIGL_LIGHT_POS,         1, _rkglLightPosFromZTK,         _rkglLightPosFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_AMBIENT,     1, _rkglLightAmbientFromZTK,     _rkglLightAmbientFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_DIFFUSE,     1, _rkglLightDiffuseFromZTK,     _rkglLightDiffuseFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_SPECULAR,    1, _rkglLightSpecularFromZTK,    _rkglLightSpecularFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_DIRECTION,   1, _rkglLightDirectionFromZTK,   _rkglLightDirectionFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_CUTOFFANGLE, 1, _rkglLightCutoffAngleFromZTK, _rkglLightCutoffAngleFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_EXPONENT,    1, _rkglLightExponentFromZTK,    _rkglLightExponentFPrint },
+  { ZTK_KEY_ROKIGL_LIGHT_ATTENUATION, 1, _rkglLightAttenuationFromZTK, _rkglLightAttenuationFPrint },
+};
+
+/* read a lighting information from a ZTK format processor. */
+rkglLight *rkglLightFromZTK(rkglLight *light, ZTK *ztk)
+{
+  rkglLightInit( light );
+  if( !_ZTKEvalKey( light, NULL, ztk, __ztk_prp_light ) ) return NULL;
+  return light;
+}
+
+/* print out a lighting information to a file. */
+void rkglLightFPrintZTK(FILE *fp, const rkglLight *light)
+{
+  if( !light ) return;
+  _ZTKPrpKeyFPrint( fp, light, __ztk_prp_light );
+  fprintf( fp, "\n" );
+}
+
+/* light array */
+
+/* allocate an array of lights. */
+bool rkglLightArrayAlloc(rkglLightArray *lightarray, int num)
+{
+  zArrayAlloc( lightarray, rkglLight, num );
+  return zArraySize(lightarray) != 0 ? true : false;
+}
+
+/* free an array of lights. */
+void rkglLightArrayFree(rkglLightArray *lightarray)
+{
+  int i;
+
+  for( i=0; i<zArraySize(lightarray); i++ )
+    rkglLightDestroy( zArrayElemNC(lightarray,i) );
+  zArrayFree( lightarray );
+}
+
+static void *_rkglLightArrayLightFromZTK(void *obj, int i, void *arg, ZTK *ztk)
+{
+  return rkglLightFromZTK( zArrayElemNC((rkglLightArray*)obj,i), ztk );
+}
+
+static bool _rkglLightArrayLightFPrintZTK(FILE *fp, int i, const void *obj)
+{
+  rkglLightFPrintZTK( fp, zArrayElemNC((rkglLightArray*)obj,i) );
+  return true;
+}
+
+static const ZTKPrp __ztk_prp_lightarray[] = {
+  { ZTK_TAG_ROKIGL_LIGHT, -1, _rkglLightArrayLightFromZTK, _rkglLightArrayLightFPrintZTK },
+};
+
+/* read properties of lights from a ZTK format processor. */
+bool rkglLightArrayFromZTK(rkglLightArray *lightarray, ZTK *ztk)
+{
+  int num;
+
+  if( ( num = ZTKCountTag( ztk, ZTK_TAG_ROKIGL_LIGHT ) ) == 0 ) return true;
+  if( !rkglLightArrayAlloc( lightarray, num ) ) return false;
+  _ZTKEvalTag( lightarray, NULL, ztk, __ztk_prp_lightarray );
+  return true;
+}
+
+/* print properties of lights out to a file. */
+void rkglLightArrayFPrintZTK(FILE *fp, const rkglLightArray *lightarray)
+{
+  ZTKPrp *prp;
+  size_t prpnum;
+
+  prpnum = _ZTKPrpNum( __ztk_prp_lightarray );
+  if( !( prp = ZTKPrpDup( __ztk_prp_lightarray, prpnum ) ) ){
+    ZALLOCERROR();
+    return;
+  }
+  ZTKPrpSetNum( prp, prpnum, ZTK_TAG_ROKIGL_LIGHT, zArraySize(lightarray) );
+  ZTKPrpTagFPrint( fp, lightarray, prp, prpnum );
+  free( prp );
+}
+
+/* read multiple lights from a ZTK format file. */
+rkglLightArray *rkglLightArrayReadZTK(rkglLightArray *lightarray, const char filename[])
+{
+  ZTK ztk;
+
+  ZTKInit( &ztk );
+  ZTKParse( &ztk, filename );
+  if( !rkglLightArrayFromZTK( lightarray, &ztk ) ) lightarray = NULL;
+  ZTKDestroy( &ztk );
+  return lightarray;
+}
+
+/* write multiple lights to a ZTK format file. */
+bool rkglLightArrayWriteZTK(const rkglLightArray *lightarray, const char filename[])
+{
+  FILE *fp;
+
+  if( !( fp = zOpenZTKFile( filename, "w" ) ) ){
+    ZOPENERROR( filename );
+    return false;
+  }
+  rkglLightArrayFPrintZTK( fp, lightarray );
+  fclose( fp );
+  return true;
 }
 
 /* fog effect */

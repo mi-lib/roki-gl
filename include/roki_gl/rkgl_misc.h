@@ -31,6 +31,14 @@ __ROKI_GL_EXPORT void rkglEnableDefault(void);
 
 __ROKI_GL_EXPORT void rkglReadBuffer(GLuint type, int x, int  y, int width, int height, ubyte *buf);
 
+#define rkglFloat3(array,f1,f2,f3) do{ \
+  (array)[0] = (f1); (array)[1] = (f2); (array)[2] = (f3); \
+} while(0)
+#define rkglFloat4(array,f1,f2,f3,f4) do{ \
+  rkglFloat3( array, f1, f2, f3 ); (array)[3] = (f4); \
+} while(0)
+#define rkglFloat3To4(array,f1,f2,f3) rkglFloat4( array, f1, f2, f3, 1.0 )
+
 /* matrix operation */
 
 /* why does not OpenGL have glMultInvMatrixd() ? */

@@ -74,7 +74,6 @@ void init(void)
   glEnable( GL_LIGHTING );
   rkglLightCreate( &light, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5, 0, 0, 0 );
   rkglLightMove( &light, 0, 0, 5 );
-  rkglLightSetAttenuationLinear( &light, 0.5 );
 
   room_id = rkglBeginList();
   zOpticalInfoCreateSimple( &oi2, 1.0, 1.0, 1.0, NULL ); /* white */
