@@ -28,6 +28,7 @@ void init(void)
   zVec3D pc0, pc1, pc2;
   zVec3D bot, vec;
   zOpticalInfo red, white, yellow;
+  rkglFog fog;
 
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, 0.5, 0.5, 0.5 );
@@ -38,7 +39,10 @@ void init(void)
   glEnable( GL_LIGHTING );
   rkglLightCreate( &light, 0.8, 0.8, 0.8, 1, 1, 1, 0, 0, 0 );
   rkglLightMove( &light, 1, 3, 6 );
-  rkglFogExp( 0.6, 0.6, 0.6, 0.1 );
+  rkglFogInit( &fog );
+  rkglFogSetColor( &fog, 0.6, 0.6, 0.6 );
+  rkglFogSetExp( &fog, 0.1 );
+  rkglFogEnable( &fog );
 
   /* checkerboard */
   zOpticalInfoCreateSimple( &red, 1.0, 0.3, 0.6, NULL );

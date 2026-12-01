@@ -214,12 +214,6 @@ __ROKI_GL_EXPORT rkglLightArray *rkglLightArrayReadZTK(rkglLightArray *lightarra
 /*! \brief write multiple lights to a ZTK format file. */
 __ROKI_GL_EXPORT bool rkglLightArrayWriteZTK(const rkglLightArray *lightarray, const char filename[]);
 
-/* fog effect */
-
-__ROKI_GL_EXPORT void rkglFogExp(GLfloat r, GLfloat g, GLfloat b, GLfloat density);
-__ROKI_GL_EXPORT void rkglFogExp2(GLfloat r, GLfloat g, GLfloat b, GLfloat density);
-__ROKI_GL_EXPORT void rkglFogLinear(GLfloat r, GLfloat g, GLfloat b, GLfloat density, GLfloat start, GLfloat end);
-
 __END_DECLS
 
 #ifdef __cplusplus
@@ -238,6 +232,121 @@ inline void rkglLight::setAttenuationQuad(GLfloat att_quad){ rkglLightSetAttenua
 inline void rkglLight::setSpot(double lx, double ly, double lz, double cutoffangle, double exponent){ rkglLightSetSpot( this, lx, ly, lz, cutoffangle, exponent ); }
 inline void rkglLight::put(){ rkglLightPut( this ); }
 inline void rkglLight::move(GLfloat x, GLfloat y, GLfloat z){ rkglLightMove( this, x, y, z ); }
+#endif /* __cplusplus */
+
+/* fog effect */
+
+/*! \struct rkglFog
+ * \brief fog effect class.
+ */
+ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglFog ){
+  GLint mode;       /*!< GL_EXP, GL_EXP2 or GL_LINEAR */
+  GLfloat color[4];
+  union{
+    GLfloat density;  /*!< for GL_EXP and GL_EXP2 */
+    struct{
+      GLfloat start;
+      GLfloat end;
+    } range;          /*!< for GL_LINEAR */
+  } param;
+#ifdef __cplusplus
+  rkglFog();
+  ~rkglFog();
+  rkglFog *init();
+  void setColor(GLfloat r, GLfloat g, GLfloat b);
+  void setExp(GLfloat density);
+  void setExp2(GLfloat density);
+  void setLinear(GLfloat start, GLfloat end);
+  void enable() const;
+  void disable() const;
+  rkglFog *fromZTK(ZTK *ztk);
+  void fprintZTK(FILE *fp) const;
+  rkglFog *readZTK(const char filename[]);
+  bool writeZTK(const char filename[]) const;
+#endif /* __cplusplus */
+};
+
+__BEGIN_DECLS
+
+/*! \brief initialize a fog.
+ *
+ * rkglFogInit() initializes a fog \a fog as black exponential one with the density 1.
+ * No GL function is called.
+ */
+__ROKI_GL_EXPORT rkglFog *rkglFogInit(rkglFog *fog);
+
+/*! \brief set parameters of a fog.
+ *
+ * The following macros only set parameters of a fog \a fog. They are sent to the GL server when
+ * rkglFogEnable() is called.
+ *
+ * rkglFogSetColor() sets the color of \a fog.
+ * rkglFogSetExp() and rkglFogSetExp2() set \a fog to exponential and squared exponential ones
+ * with the density \a d, respectively.
+ * rkglFogSetLinear() sets \a fog to linear one, which starts at the depth \a s and ends at \a e.
+ */
+#define rkglFogSetColor(fog,r,g,b) rkglFloat3To4( (fog)->color, r, g, b )
+#define rkglFogSetExp(fog,d)    do{ (fog)->mode = GL_EXP;  (fog)->param.density = (d); } while(0)
+#define rkglFogSetExp2(fog,d)   do{ (fog)->mode = GL_EXP2; (fog)->param.density = (d); } while(0)
+#define rkglFogSetLinear(fog,s,e) do{ \
+  (fog)->mode = GL_LINEAR; \
+  (fog)->param.range.start = (s); \
+  (fog)->param.range.end = (e); \
+} while(0)
+
+/*! \brief enable and disable a fog.
+ *
+ * rkglFogEnable() sends all parameters of a fog \a fog to the GL server and enables it.
+ * rkglFogDisable() disables the fog.
+ */
+__ROKI_GL_EXPORT void rkglFogEnable(const rkglFog *fog);
+#define rkglFogDisable() glDisable( GL_FOG )
+
+/* parse ZTK format */
+
+#define ZTK_TAG_ROKIGL_FOG       "roki-gl::fog"
+
+#define ZTK_KEY_ROKIGL_FOG_MODE  "mode"
+#define ZTK_KEY_ROKIGL_FOG_COLOR "color"
+
+/*! \brief read a fog from a ZTK format processor.
+ *
+ * rkglFogFromZTK() reads a fog \a fog from the first [roki-gl::fog] tag of a ZTK format processor
+ * \a ztk. The mode is given in one of the following forms:
+ *  mode: exp <density>
+ *  mode: exp2 <density>
+ *  mode: linear <start> <end>
+ * The other [roki-gl::fog] tags are ignored with a warning. No GL function is called.
+ * \return
+ * rkglFogFromZTK() returns a pointer \a fog if it succeeds. If \a ztk has no [roki-gl::fog] tag or
+ * it fails to read, the null pointer is returned.
+ */
+__ROKI_GL_EXPORT rkglFog *rkglFogFromZTK(rkglFog *fog, ZTK *ztk);
+
+/*! \brief print out a fog to a file. */
+__ROKI_GL_EXPORT void rkglFogFPrintZTK(FILE *fp, const rkglFog *fog);
+
+/*! \brief read a fog from a ZTK format file. */
+__ROKI_GL_EXPORT rkglFog *rkglFogReadZTK(rkglFog *fog, const char filename[]);
+/*! \brief write a fog to a ZTK format file. */
+__ROKI_GL_EXPORT bool rkglFogWriteZTK(const rkglFog *fog, const char filename[]);
+
+__END_DECLS
+
+#ifdef __cplusplus
+inline rkglFog::rkglFog(){ rkglFogInit( this ); }
+inline rkglFog::~rkglFog(){}
+inline rkglFog *rkglFog::init(){ return rkglFogInit( this ); }
+inline void rkglFog::setColor(GLfloat r, GLfloat g, GLfloat b){ rkglFogSetColor( this, r, g, b ); }
+inline void rkglFog::setExp(GLfloat density){ rkglFogSetExp( this, density ); }
+inline void rkglFog::setExp2(GLfloat density){ rkglFogSetExp2( this, density ); }
+inline void rkglFog::setLinear(GLfloat start, GLfloat end){ rkglFogSetLinear( this, start, end ); }
+inline void rkglFog::enable() const { rkglFogEnable( this ); }
+inline void rkglFog::disable() const { rkglFogDisable(); }
+inline rkglFog *rkglFog::fromZTK(ZTK *ztk){ return rkglFogFromZTK( this, ztk ); }
+inline void rkglFog::fprintZTK(FILE *fp) const { rkglFogFPrintZTK( fp, this ); }
+inline rkglFog *rkglFog::readZTK(const char filename[]){ return rkglFogReadZTK( this, filename ); }
+inline bool rkglFog::writeZTK(const char filename[]) const { return rkglFogWriteZTK( this, filename ); }
 #endif /* __cplusplus */
 
 #endif /* __RKGL_OPTIC_H__ */

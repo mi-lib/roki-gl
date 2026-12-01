@@ -323,7 +323,11 @@ void rkglLightFPrintZTK(FILE *fp, const rkglLight *light)
 /* allocate an array of lights. */
 bool rkglLightArrayAlloc(rkglLightArray *lightarray, int num)
 {
+  int i;
+
   zArrayAlloc( lightarray, rkglLight, num );
+  for( i=0; i<zArraySize(lightarray); i++ )
+    rkglLightInit( zArrayElemNC(lightarray,i) );
   return zArraySize(lightarray) != 0 ? true : false;
 }
 
@@ -407,30 +411,145 @@ bool rkglLightArrayWriteZTK(const rkglLightArray *lightarray, const char filenam
 
 /* fog effect */
 
-static void _rkglFog(GLint mode, GLfloat r, GLfloat g, GLfloat b, GLfloat density)
+/* initialize a fog. */
+rkglFog *rkglFogInit(rkglFog *fog)
 {
-  GLfloat color[4];
+  rkglFogSetColor( fog, 0, 0, 0 );
+  rkglFogSetExp( fog, 1 );
+  return fog;
+}
 
-  color[0] = r; color[1] = g; color[2] = b; color[3] = 1;
+/* enable a fog. */
+void rkglFogEnable(const rkglFog *fog)
+{
+  glFogi( GL_FOG_MODE, fog->mode );
+  glFogfv( GL_FOG_COLOR, fog->color );
+  if( fog->mode == GL_LINEAR ){
+    glFogf( GL_FOG_START, fog->param.range.start );
+    glFogf( GL_FOG_END,   fog->param.range.end );
+  } else
+    glFogf( GL_FOG_DENSITY, fog->param.density );
   glEnable( GL_FOG );
-  glFogi( GL_FOG_MODE, mode );
-  glFogfv( GL_FOG_COLOR, color );
-  glFogf( GL_FOG_DENSITY, density );
 }
 
-void rkglFogExp(GLfloat r, GLfloat g, GLfloat b, GLfloat density)
-{
-  _rkglFog( GL_EXP, r, g, b, density );
+/* parse ZTK format */
+
+static const struct{
+  const char *str;
+  GLint mode;
+} __rkgl_fog_mode[] = {
+  { "exp",    GL_EXP },
+  { "exp2",   GL_EXP2 },
+  { "linear", GL_LINEAR },
+  { NULL, 0 },
+};
+
+static void *_rkglFogModeFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  rkglFog *fog;
+  int j;
+  GLfloat val[2];
+
+  fog = (rkglFog *)obj;
+  for( j=0; __rkgl_fog_mode[j].str; j++ )
+    if( ZTKValCmp( ztk, __rkgl_fog_mode[j].str ) ) break;
+  if( !__rkgl_fog_mode[j].str ){
+    ZRUNERROR( "unknown fog mode: %s", ZTKVal(ztk) );
+    return NULL;
+  }
+  ZTKValNext( ztk );
+  if( __rkgl_fog_mode[j].mode == GL_LINEAR ){
+    val[0] = ZTKValPtr(ztk) ? ZTKDouble(ztk) : 0; /* default values of OpenGL */
+    val[1] = ZTKValPtr(ztk) ? ZTKDouble(ztk) : 1;
+    rkglFogSetLinear( fog, val[0], val[1] );
+  } else{
+    fog->mode = __rkgl_fog_mode[j].mode;
+    fog->param.density = ZTKValPtr(ztk) ? ZTKDouble(ztk) : 1;
+  }
+  return fog;
+}
+static void *_rkglFogColorFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  double r, g, b;
+  r = ZTKDouble(ztk);
+  g = ZTKDouble(ztk);
+  b = ZTKDouble(ztk);
+  rkglFogSetColor( (rkglFog*)obj, r, g, b );
+  return obj;
 }
 
-void rkglFogExp2(GLfloat r, GLfloat g, GLfloat b, GLfloat density)
-{
-  _rkglFog( GL_EXP2, r, g, b, density );
+static bool _rkglFogModeFPrint(FILE *fp, int i, const void *obj){
+  const rkglFog *fog;
+  int j;
+
+  fog = (const rkglFog *)obj;
+  for( j=0; __rkgl_fog_mode[j].str; j++ )
+    if( fog->mode == __rkgl_fog_mode[j].mode ) break;
+  if( !__rkgl_fog_mode[j].str ) return false;
+  if( fog->mode == GL_LINEAR )
+    fprintf( fp, "%s %g, %g\n", __rkgl_fog_mode[j].str, fog->param.range.start, fog->param.range.end );
+  else
+    fprintf( fp, "%s %g\n", __rkgl_fog_mode[j].str, fog->param.density );
+  return true;
+}
+static bool _rkglFogColorFPrint(FILE *fp, int i, const void *obj){
+  fprintf( fp, "%g, %g, %g\n", ((rkglFog*)obj)->color[0], ((rkglFog*)obj)->color[1], ((rkglFog*)obj)->color[2] );
+  return true;
 }
 
-void rkglFogLinear(GLfloat r, GLfloat g, GLfloat b, GLfloat density, GLfloat start, GLfloat end)
+static const ZTKPrp __ztk_prp_fog[] = {
+  { ZTK_KEY_ROKIGL_FOG_MODE,  1, _rkglFogModeFromZTK,  _rkglFogModeFPrint },
+  { ZTK_KEY_ROKIGL_FOG_COLOR, 1, _rkglFogColorFromZTK, _rkglFogColorFPrint },
+};
+
+static void *_rkglFogFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  return _ZTKEvalKey( obj, arg, ztk, __ztk_prp_fog );
+}
+static bool _rkglFogFPrintZTK(FILE *fp, int i, const void *obj){
+  rkglFogFPrintZTK( fp, (const rkglFog *)obj );
+  return true;
+}
+
+static const ZTKPrp __ztk_prp_tag_fog[] = {
+  { ZTK_TAG_ROKIGL_FOG, 1, _rkglFogFromZTK, _rkglFogFPrintZTK },
+};
+
+/* read a fog from a ZTK format processor. */
+rkglFog *rkglFogFromZTK(rkglFog *fog, ZTK *ztk)
 {
-  _rkglFog( GL_LINEAR, r, g, b, density );
-  glFogf( GL_FOG_START, start );
-  glFogf( GL_FOG_END,   end   );
+  rkglFogInit( fog );
+  if( ZTKCountTag( ztk, ZTK_TAG_ROKIGL_FOG ) == 0 ) return NULL;
+  return (rkglFog *)_ZTKEvalTag( fog, NULL, ztk, __ztk_prp_tag_fog );
+}
+
+/* print out a fog to a file. */
+void rkglFogFPrintZTK(FILE *fp, const rkglFog *fog)
+{
+  if( !fog ) return;
+  _ZTKPrpKeyFPrint( fp, fog, __ztk_prp_fog );
+  fprintf( fp, "\n" );
+}
+
+/* read a fog from a ZTK format file. */
+rkglFog *rkglFogReadZTK(rkglFog *fog, const char filename[])
+{
+  ZTK ztk;
+
+  ZTKInit( &ztk );
+  ZTKParse( &ztk, filename );
+  fog = rkglFogFromZTK( fog, &ztk );
+  ZTKDestroy( &ztk );
+  return fog;
+}
+
+/* write a fog to a ZTK format file. */
+bool rkglFogWriteZTK(const rkglFog *fog, const char filename[])
+{
+  FILE *fp;
+
+  if( !( fp = zOpenZTKFile( filename, "w" ) ) ){
+    ZOPENERROR( filename );
+    return false;
+  }
+  _ZTKPrpTagFPrint( fp, fog, __ztk_prp_tag_fog );
+  fclose( fp );
+  return true;
 }

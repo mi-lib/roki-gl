@@ -8,6 +8,7 @@ int checkerboard_id;
 rkglCamera cam;
 rkglLight light;
 rkglLight spotlight;
+rkglFog fog;
 
 GLuint shader_program;
 
@@ -50,7 +51,7 @@ void keyboard(unsigned char key, int x, int y)
   }
 }
 
-void init(void)
+void init(const char *fogfile)
 {
   zVec3D c1, c2;
   zVec3D pc0, pc1, pc2;
@@ -76,7 +77,13 @@ void init(void)
   rkglLightSetSpot( &spotlight, 0.0, 0.0, -3.0, 20.0, 30.0 );
   rkglLightMove( &spotlight, 0, 5, 3 );
 
-  rkglFogExp( 0.5, 0.5, 0.5, 0.1 );
+  if( !fogfile || !rkglFogReadZTK( &fog, fogfile ) ){
+    rkglFogInit( &fog );
+    rkglFogSetColor( &fog, 0.5, 0.5, 0.5 );
+    rkglFogSetExp( &fog, 0.1 );
+  }
+  rkglFogFPrintZTK( stdout, &fog );
+  rkglFogEnable( &fog );
 
   zOpticalInfoCreateSimple( &oi, 0.8, 0, 0, NULL );
   zVec3DCreate( &c1, 0, 0, 0 );
@@ -131,7 +138,7 @@ int main(int argc, char *argv[])
   rkglWindowCreateGLUT( 0, 0, 640, 480, argv[0] );
   glutDisplayFunc( display );
   glutKeyboardFunc( keyboard );
-  init();
+  init( argc > 1 ? argv[1] : NULL );
   glutMainLoop();
   return 0;
 }
