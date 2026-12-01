@@ -1,3 +1,5 @@
+2026.12.01. Changed rkgl_glsl.h to include rkgl_glsl_shadowmap.h and rkgl_glsl_mirror.h instead of rkgl_envmap.h. [rkgl_glsl, rkgl_envmap]
+2026.12.01. Moved prototypes of rkglShadowCreateGLSL, rkglShadowDrawGLSL, rkglMirrorInitGLSL, rkglMirrorSetPlane, rkglMirrorReflectGLSL, rkglMirrorPutGLSL, rkglMirrorDrawGLSL, and rkglMirrorDeleteGLSL from rkgl_glsl_shadowmap.h and rkgl_glsl_mirror.h to rkgl_envmap.h. [rkgl_envmap, rkgl_glsl_shadowmap, rkgl_glsl_mirror]
 2026.12.01. Added a test of rkglCubeMapInit to envmap_test. [test]
 2026.12.01. Changed fresnel_test to use rkglCubeMap. [example]
 2026.12.01. Abolished rkglReflectionRefraction, which has been replaced by rkglCubeMapUpdate. [rkgl_envmap]

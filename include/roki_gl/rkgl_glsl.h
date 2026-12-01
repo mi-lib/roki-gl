@@ -30,5 +30,7 @@ __END_DECLS
 #include <roki_gl/rkgl_glsl_fresnel.h>
 #include <roki_gl/rkgl_glsl_projectionmap.h>
 #include <roki_gl/rkgl_glsl_bumpmap.h>
+#include <roki_gl/rkgl_glsl_shadowmap.h>
+#include <roki_gl/rkgl_glsl_mirror.h>
 
 #endif /* __RKGL_GLSL_H__ */

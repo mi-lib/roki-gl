@@ -71,16 +71,4 @@ void main (void)\
 
 #define rkglShaderSetShadowLightID( shader, i ) glUniform1i( glGetUniformLocation( shader, "light_id" ), i )
 
-/*! \brief create a shadow map and a shader program for shadow mapping with GLSL.
- *
- * rkglShadowCreateGLSL() allocates a texture and a framebuffer for a shadow map of \a shadow, and
- * creates a shader program for it. They are released by rkglShadowDestroy().
- * \return
- * rkglShadowCreateGLSL() returns the false value if the framebuffer is not available or it fails
- * to create the shader program. Otherwise, the true value is returned.
- */
-__ROKI_GL_EXPORT bool rkglShadowCreateGLSL(rkglShadow *shadow);
-/*! \brief draw a scene with shadows by GLSL (see rkglShadowDraw()). */
-__ROKI_GL_EXPORT void rkglShadowDrawGLSL(rkglShadow *shadow, rkglCamera *cam, void (* scene)(void));
-
 #endif /* __RKGL_GLSL_SHADOWMAP_H__ */

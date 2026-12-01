@@ -12,6 +12,10 @@
 #include <roki_gl/rkgl_texture.h>
 #include <roki_gl/rkgl_shape.h>
 
+#ifdef __ROKI_GL_USE_GLEW
+#include <roki_gl/rkgl_glsl.h>
+#endif /* __ROKI_GL_USE_GLEW */
+
 /* cube map for reflection and refraction mapping */
 
 /*! \brief default width and height of each face of a cube map. */
@@ -198,9 +202,17 @@ __ROKI_GL_EXPORT rkglShadow *rkglShadowReadZTK(rkglShadow *shadow, const rkglLig
 __ROKI_GL_EXPORT bool rkglShadowWriteZTK(const rkglShadow *shadow, const char filename[]);
 
 #ifdef __ROKI_GL_USE_GLEW
-/* shadow map with GLSL */
-#include <roki_gl/rkgl_glsl.h>
-#include <roki_gl/rkgl_glsl_shadowmap.h>
+/*! \brief create a shadow map and a shader program for shadow mapping with GLSL.
+ *
+ * rkglShadowCreateGLSL() allocates a texture and a framebuffer for a shadow map of \a shadow, and
+ * creates a shader program for it. They are released by rkglShadowDestroy().
+ * \return
+ * rkglShadowCreateGLSL() returns the false value if the framebuffer is not available or it fails
+ * to create the shader program. Otherwise, the true value is returned.
+ */
+__ROKI_GL_EXPORT bool rkglShadowCreateGLSL(rkglShadow *shadow);
+/*! \brief draw a scene with shadows by GLSL (see rkglShadowDraw()). */
+__ROKI_GL_EXPORT void rkglShadowDrawGLSL(rkglShadow *shadow, rkglCamera *cam, void (* scene)(void));
 #endif /* __ROKI_GL_USE_GLEW */
 
 __END_DECLS
@@ -233,7 +245,53 @@ __BEGIN_DECLS
 
 #ifdef __ROKI_GL_USE_GLEW
 /* planar mirror with GLSL */
-#include <roki_gl/rkgl_glsl_mirror.h>
+/*! \brief initialize a planar mirror.
+ *
+ * rkglMirrorInitGLSL() initializes a planar mirror \a mirror. It allocates a texture for reflected
+ * images with the size \a width x \a height and creates a shader program.
+ * \a reflectivity is the reflectivity at the normal incidence (0.04-0.05 for polished stones, tiles
+ * and resins, and close to 1 for a perfect mirror).
+ * \a roughness is the spread of reflected images per distance from the mirror plane; an object
+ * close to the plane is reflected sharply, and a distant one blurrily. Zero means a perfect mirror.
+ * The mirror plane is set to the xy-plane facing to the z-axis. It can be changed by
+ * rkglMirrorSetPlane().
+ * \return
+ * rkglMirrorInitGLSL() returns the identifier of the shader program, or zero if it fails.
+ */
+__ROKI_GL_EXPORT GLuint rkglMirrorInitGLSL(rkglMirror *mirror, int width, int height, double reflectivity, double roughness);
+
+/*! \brief set the plane of a mirror.
+ *
+ * rkglMirrorSetPlane() sets the plane of a mirror \a mirror, which passes through \a point with
+ * the normal vector \a norm. The reflective side is the one to which \a norm directs.
+ */
+__ROKI_GL_EXPORT void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point, const zVec3D *norm);
+
+/*! \brief draw a scene with planar mirrors.
+ *
+ * rkglMirrorReflectGLSL() draws a reflected scene of a planar mirror \a mirror viewed from a camera
+ * \a cam lit by \a light into the texture of \a mirror. \a scene is a function to draw objects to
+ * be reflected, which should not include the surface of \a mirror itself.
+ *
+ * rkglMirrorPutGLSL() draws the surface of a mirror \a mirror by a function \a surface on the
+ * current render with the texture made by rkglMirrorReflectGLSL(). The surface has to lie on the
+ * mirror plane, while its shape is arbitrary. The material of the surface is used for the colors
+ * seen through the reflection. The camera and the light have to be put in the same way with
+ * those given to rkglMirrorReflectGLSL() in advance.
+ *
+ * rkglMirrorDrawGLSL() draws a scene with a single mirror at once. Namely, it calls
+ * rkglMirrorReflectGLSL(), draws \a scene, and calls rkglMirrorPutGLSL().
+ *
+ * For multiple mirrors, call rkglMirrorReflectGLSL() for every mirror first, draw the objects, and
+ * then call rkglMirrorPutGLSL() for every mirror. An image of a mirror reflected by another mirror
+ * is not reproduced.
+ */
+__ROKI_GL_EXPORT void rkglMirrorReflectGLSL(rkglMirror *mirror, rkglCamera *cam, rkglLight *light, void (* scene)(void));
+__ROKI_GL_EXPORT void rkglMirrorPutGLSL(rkglMirror *mirror, void (* surface)(void));
+__ROKI_GL_EXPORT void rkglMirrorDrawGLSL(rkglMirror *mirror, rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void));
+
+/*! \brief delete textures, a framebuffer and a shader program of a mirror. */
+__ROKI_GL_EXPORT void rkglMirrorDeleteGLSL(rkglMirror *mirror);
 #endif /* __ROKI_GL_USE_GLEW */
 
 __END_DECLS
