@@ -45,7 +45,7 @@ GLvoid init(GLsizei width, GLsizei height)
 
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, 0.5, 0.5, 0.5 );
-  rkglCameraSetViewport( &cam, 0, 0, width, height );
+  rkglCameraAdjustViewport( &cam, 0, 0, width, height );
   rkglCameraSetViewvolumeZFovy( &cam, 3, 10, 45 );
   rkglCameraLookAt( &cam, 5,-3, 3, 0, 0, 0, 0, 0, 1 );
 

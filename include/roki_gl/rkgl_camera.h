@@ -40,6 +40,7 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglCamera ){
   void copyBackground(rkglCamera &dest);
   // viewport
   void setViewport(GLint x, GLint y, GLsizei w, GLsizei h);
+  void adjustViewport(GLint x, GLint y, GLsizei w, GLsizei h);
   void loadViewport();
   void getViewport();
   void copyViewport(rkglCamera *dest);
@@ -123,8 +124,21 @@ __BEGIN_DECLS
 
 /* viewport */
 
-/*! \brief set viewport of a camera. */
-__ROKI_GL_EXPORT void rkglCameraSetViewport(rkglCamera *camera, GLint x, GLint y, GLsizei w, GLsizei h);
+/*! \brief set viewport of a camera.
+ *
+ * rkglCameraSetViewport() sets the viewport of a camera \a camera for the lower-left corner
+ * (\a x, \a y), width \a w and height \a h. No GL function is called, so that it has to be
+ * loaded to the current render by rkglCameraLoadViewport().
+ * rkglCameraAdjustViewport() sets the viewport of \a camera in the same way, and loads it to the
+ * current render. It is typically used in a callback function for reshaping a window.
+ */
+#define rkglCameraSetViewport(camera,x,y,w,h) do{\
+  (camera)->viewport[0] = (x);\
+  (camera)->viewport[1] = (y);\
+  (camera)->viewport[2] = (w);\
+  (camera)->viewport[3] = (h);\
+} while(0)
+__ROKI_GL_EXPORT void rkglCameraAdjustViewport(rkglCamera *camera, GLint x, GLint y, GLsizei w, GLsizei h);
 /*! \brief load viewport of a camera to the current render. */
 __ROKI_GL_EXPORT void rkglCameraLoadViewport(rkglCamera *camera);
 /*! \brief get and store the current viewport to a camera. */
@@ -252,7 +266,16 @@ __ROKI_GL_EXPORT void rkglCameraGazeAndRotate(rkglCamera *camera, double centerx
 
 /* camera */
 
-/*! \brief initialize a camera. */
+/*! \brief initialize a camera.
+ *
+ * rkglCameraInit() initializes a camera \a camera. The background is black, the viewport is
+ * empty, the viewvolume is a perspective one with the vertical field of view RKGL_DEFAULT_VV_FOVY,
+ * the near and far boundaries RKGL_DEFAULT_VV_NEAR and RKGL_DEFAULT_VV_FAR, and the aspect ratio 1.
+ * The viewframe is the identity frame, and no platform is attached.
+ * No GL function is called.
+ * \return
+ * rkglCameraInit() returns a pointer \a camera.
+ */
 __ROKI_GL_EXPORT rkglCamera *rkglCameraInit(rkglCamera *camera);
 
 /*! \brief destroy a camera. */
@@ -293,7 +316,16 @@ __ROKI_GL_EXPORT rkglCamera *rkgl_default_camera;
 #define ZTK_KEY_ROKIGL_CAMERA_ROT        "rot"
 #define ZTK_KEY_ROKIGL_CAMERA_FRAME      "frame"
 
-/*! \brief read a camera from a ZTK format processor. */
+/*! \brief read a camera from a ZTK format processor.
+ *
+ * rkglCameraFromZTK() reads properties of a camera \a camera from the current tag of a ZTK
+ * format processor \a ztk. The properties not specified are set for the default values (see
+ * rkglCameraInit()). The viewplane is fit to the aspect ratio of the viewport if it is given.
+ * No GL function is called, so that the viewport and the viewvolume have to be put by
+ * rkglCameraLoadViewport() and rkglCameraPutViewvolume() afterward.
+ * \return
+ * rkglCameraFromZTK() returns a pointer \a camera if it succeeds, or the null pointer otherwise.
+ */
 __ROKI_GL_EXPORT rkglCamera *rkglCameraFromZTK(rkglCamera *camera, ZTK *ztk);
 
 /*! \brief print out a camera to a file. */
@@ -331,6 +363,7 @@ inline void rkglCamera::copyBackground(rkglCamera *dest){ rkglCameraCopyBackgrou
 inline void rkglCamera::copyBackground(rkglCamera &dest){ rkglCameraCopyBackground( this, &dest ); }
 // viewport
 inline void rkglCamera::setViewport(GLint x, GLint y, GLsizei w, GLsizei h){ rkglCameraSetViewport( this, x, y, w, h ); }
+inline void rkglCamera::adjustViewport(GLint x, GLint y, GLsizei w, GLsizei h){ rkglCameraAdjustViewport( this, x, y, w, h ); }
 inline void rkglCamera::loadViewport(){ rkglCameraLoadViewport( this ); }
 inline void rkglCamera::getViewport(){ rkglCameraGetViewport( this ); }
 inline void rkglCamera::copyViewport(rkglCamera *dest){ rkglCameraCopyViewport( this, dest ); }

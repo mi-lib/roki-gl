@@ -39,7 +39,7 @@ void rkglReflectionRefraction(int width, int height, rkglCamera *cam, rkglLight 
   rkglCameraCopyBackground( cam, &view );
   for( i=0; i<6; i++ ){
     rkglClear();
-    rkglCameraSetViewport( &view, 0, 0, width, height );
+    rkglCameraAdjustViewport( &view, 0, 0, width, height );
     rkglCameraSetViewvolumeZFovy( &view, 0.1, 100.0, 90.0 );
     rkglCameraSetViewvolumeXYPerspective( &view, 1.0 );
     rkglCameraLookAt( &view,

@@ -48,13 +48,13 @@ GLvoid init(int width, int height)
 
   rkglCameraInit( &cam[0] );
   rkglCameraSetBackground( &cam[0], 0.1, 0.1, 0.1 );
-  rkglCameraSetViewport( &cam[0], 0, 0, width, height );
+  rkglCameraAdjustViewport( &cam[0], 0, 0, width, height );
   rkglCameraSetViewvolumeZFovy( &cam[0], 1, 20, 60 );
   rkglCameraLookAt( &cam[0], 5, 0, 3, 0, 0, 0, 0, 0, 1 );
 
   rkglCameraInit( &cam[1] );
   rkglCameraSetBackground( &cam[1], 0.1, 0.1, 0.1 );
-  rkglCameraSetViewport( &cam[1], 0, 0, width, height );
+  rkglCameraAdjustViewport( &cam[1], 0, 0, width, height );
   rkglCameraSetViewvolumeZFovy( &cam[1], 1, 20, 60 );
   rkglCameraLookAt( &cam[1], 0, 5, 3, 0, 0, 0, 0, 0, 1 );
 
@@ -87,11 +87,11 @@ void resize(zxWindow *win)
   glwin_resize( glwin[1], w+60, 20, w, h );
   draw_button( win );
 
-  rkglCameraSetViewport( &cam[0], 0, 0, w, h );
+  rkglCameraAdjustViewport( &cam[0], 0, 0, w, h );
   rkglCameraAdjustViewvolumePerspective( &cam[0] );
   rkglCameraPutViewvolume( &cam[0] );
 
-  rkglCameraSetViewport( &cam[1], 0, 0, w, h );
+  rkglCameraAdjustViewport( &cam[1], 0, 0, w, h );
   rkglCameraAdjustViewvolumePerspective( &cam[1] );
   rkglCameraPutViewvolume( &cam[1] );
 }

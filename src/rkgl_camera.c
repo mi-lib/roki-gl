@@ -8,13 +8,10 @@
 
 /* viewport */
 
-/* set viewport of a camera. */
-void rkglCameraSetViewport(rkglCamera *camera, GLint x, GLint y, GLsizei w, GLsizei h)
+/* set viewport of a camera, and load it to the current render. */
+void rkglCameraAdjustViewport(rkglCamera *camera, GLint x, GLint y, GLsizei w, GLsizei h)
 {
-  camera->viewport[0] = x; /* x */
-  camera->viewport[1] = y; /* y */
-  camera->viewport[2] = w; /* width */
-  camera->viewport[3] = h; /* height */
+  rkglCameraSetViewport( camera, x, y, w, h );
   rkglCameraLoadViewport( camera );
 }
 
@@ -60,8 +57,7 @@ bool rkglCameraAllocInternalDepthBuffer(rkglCamera *camera)
 /* free internal depth buffer for viewport of a camera. */
 void rkglCameraFreeInternalDepthBuffer(rkglCamera *camera)
 {
-  if( camera->_depthbuffer )
-    free( camera->_depthbuffer );
+  zFree( camera->_depthbuffer );
 }
 
 /* read internal depth buffer of the current viewport of a camera. */
@@ -97,9 +93,11 @@ void rkglCameraGetViewvolume(rkglCamera *camera)
 /* copy viewvolume of a camera to another. */
 void rkglCameraCopyViewvolume(rkglCamera *src, rkglCamera *dest)
 {
+  rkglCameraSetViewvolumeXY( dest, src->left, src->right, src->bottom, src->top );
   dest->fovy = src->fovy;
   dest->znear = src->znear;
   dest->zfar = src->zfar;
+  dest->_viewvolume_f = src->_viewvolume_f;
   memcpy( dest->_viewvolume, src->_viewvolume, sizeof(GLdouble)*16 );
 }
 
@@ -238,15 +236,14 @@ void rkglCameraGazeAndRotate(rkglCamera *camera, double centerx, double centery,
 /* initialize a camera. */
 rkglCamera *rkglCameraInit(rkglCamera *camera)
 {
+  int i;
+
   rkglCameraSetBackground( camera, 0, 0, 0 );
   rkglCameraSetViewport( camera, 0, 0, 0, 0 );
-  camera->fovy  = RKGL_DEFAULT_VV_FOVY;
-  camera->znear = RKGL_DEFAULT_VV_NEAR;
-  camera->zfar  = RKGL_DEFAULT_VV_FAR;
-  camera->_viewvolume_f = glFrustum;
+  rkglCameraSetViewvolumeZFovy( camera, RKGL_DEFAULT_VV_NEAR, RKGL_DEFAULT_VV_FAR, RKGL_DEFAULT_VV_FOVY );
+  rkglCameraSetViewvolumeXYPerspective( camera, 1.0 );
   zFrame3DIdent( &camera->viewframe );
-  rkglResetViewvolume();
-  rkglCameraGetViewvolume( camera );
+  for( i=0; i<16; i++ ) camera->_viewvolume[i] = i % 5 == 0 ? 1 : 0; /* identity */
   rkglCameraSetPlatform( camera, NULL );
   camera->_depthbuffer = NULL;
   return camera;
@@ -341,15 +338,15 @@ static bool _rkglCameraViewportFPrint(FILE *fp, int i, const void *obj){
 
 static bool _rkglCameraFovyFPrint(FILE *fp, int i, const void *obj){
   fprintf( fp, "%g\n", ((rkglCamera*)obj)->fovy );
-  return obj;
+  return true;
 }
 static bool _rkglCameraNearFPrint(FILE *fp, int i, const void *obj){
   fprintf( fp, "%g\n", ((rkglCamera*)obj)->znear );
-  return obj;
+  return true;
 }
 static bool _rkglCameraFarFPrint(FILE *fp, int i, const void *obj){
   fprintf( fp, "%g\n", ((rkglCamera*)obj)->zfar );
-  return obj;
+  return true;
 }
 
 static bool _rkglCameraFrameFPrint(FILE *fp, int i, const void *obj){
@@ -375,13 +372,16 @@ static const ZTKPrp __ztk_prp_camera_viewframe[] = {
   { ZTK_KEY_ROKIGL_CAMERA_FRAME, 1, _rkglCameraFrameFromZTK, _rkglCameraFrameFPrint },
 };
 
-/* read a 3D shape from a ZTK format processor. */
+/* read a camera from a ZTK format processor. */
 rkglCamera *rkglCameraFromZTK(rkglCamera *camera, ZTK *ztk)
 {
   rkglCameraInit( camera );
   if( !_ZTKEvalKey( camera, NULL, ztk, __ztk_prp_camera_viewvolume ) ) return NULL;
   if( !_ZTKEvalKey( camera, NULL, ztk, __ztk_prp_camera_viewframe ) ) return NULL;
   if( !_ZTKEvalKey( camera, NULL, ztk, __ztk_prp_camera ) ) return NULL;
+  /* viewplane fit to the aspect ratio of the viewport */
+  rkglCameraSetViewvolumeXYPerspective( camera,
+    camera->viewport[2] > 0 && camera->viewport[3] > 0 ? rkglCameraViewportAspectRatio(camera) : 1.0 );
   return camera;
 }
 

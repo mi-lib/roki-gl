@@ -259,7 +259,7 @@ void rk_viewInit(void)
   zRGBDecodeStr( &rgb, opt[OPT_BG].arg );
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, rgb.r, rgb.g, rgb.b );
-  rkglCameraSetViewport( &cam, 0, 0, atoi(opt[OPT_WIDTH].arg), atoi(opt[OPT_HEIGHT].arg) );
+  rkglCameraAdjustViewport( &cam, 0, 0, atoi(opt[OPT_WIDTH].arg), atoi(opt[OPT_HEIGHT].arg) );
 
   rkglTextureEnable();
   if( opt[OPT_SMOOTH].flag ) glEnable( GL_LINE_SMOOTH );
@@ -322,7 +322,7 @@ void rk_viewReshape(void)
   zxRegion reg;
 
   zxGetGeometry( win, &reg );
-  rkglCameraSetViewport( &cam, 0, 0, reg.width, reg.height );
+  rkglCameraAdjustViewport( &cam, 0, 0, reg.width, reg.height );
   rkglCameraAdjustViewvolumePerspective( &cam );
   rkglCameraPutViewvolume( &cam );
 }

@@ -542,7 +542,7 @@ void rkAnimInit(void)
   zRGBDecodeStr( &rgb, opt[OPT_BG].arg );
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, rgb.r, rgb.g, rgb.b );
-  rkglCameraSetViewport( &cam, 0, 0, atoi(opt[OPT_WIDTH].arg), atoi(opt[OPT_HEIGHT].arg) );
+  rkglCameraAdjustViewport( &cam, 0, 0, atoi(opt[OPT_WIDTH].arg), atoi(opt[OPT_HEIGHT].arg) );
   rkglCameraSetViewvolumeZFovy( &cam, 1.0, 200, 30.0 );
   rkglCameraSetViewframe( &cam,
     atof(opt[OPT_OX].arg), atof(opt[OPT_OY].arg), atof(opt[OPT_OZ].arg),
@@ -621,7 +621,7 @@ void rkAnimReshape(void)
     }
   }
   zxGetGeometry( glwin, &reg );
-  rkglCameraSetViewport( &cam, 0, 0, reg.width, reg.height );
+  rkglCameraAdjustViewport( &cam, 0, 0, reg.width, reg.height );
   rkglCameraAdjustViewvolumePerspective( &cam );
   rkglCameraPutViewvolume( &cam );
 }

@@ -75,10 +75,10 @@ void resize(int w, int h)
   rkglClear();
 
   rkglCameraSetBackground( &cam1, 0.2, 0, 0 );
-  rkglCameraSetViewport( &cam1, 10,    10, w-20, h/2-15 );
+  rkglCameraAdjustViewport( &cam1, 10,    10, w-20, h/2-15 );
 
   rkglCameraSetBackground( &cam2, 0, 0.2, 0 );
-  rkglCameraSetViewport( &cam2, 10, h/2+5, w-20, h/2-15 );
+  rkglCameraAdjustViewport( &cam2, 10, h/2+5, w-20, h/2-15 );
 }
 
 void keyboard(unsigned char key, int x, int y)

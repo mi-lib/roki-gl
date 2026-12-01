@@ -35,7 +35,7 @@ void display(void)
 
 void resize(int w, int h)
 {
-  rkglCameraSetViewport( &cam, 0, 0, w, h );
+  rkglCameraAdjustViewport( &cam, 0, 0, w, h );
   rkglCameraAdjustViewvolumePerspective( &cam );
   rkglCameraPutViewvolume( &cam );
 }

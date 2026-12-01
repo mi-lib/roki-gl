@@ -112,7 +112,7 @@ void rkglWindowAddEventGLX(Window win, long event)
 
 void rkglReshapeGLX(rkglCamera *cam, int w, int h)
 {
-  rkglCameraSetViewport( cam, 0, 0, w, h );
+  rkglCameraAdjustViewport( cam, 0, 0, w, h );
   rkglCameraAdjustViewvolumePerspective( cam );
   rkglCameraPutViewvolume( cam );
 }

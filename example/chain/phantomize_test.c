@@ -86,7 +86,7 @@ void mouse_wheel(GLFWwindow* window, double xoffset, double yoffset)
 
 void resize(GLFWwindow* window, int w, int h)
 {
-  rkglCameraSetViewport( &g_cam, 0, 0, w, h );
+  rkglCameraAdjustViewport( &g_cam, 0, 0, w, h );
   rkglCameraSetViewvolumeXYToScaleHeight( &g_cam, g_scale );
   rkglCameraPutViewvolume( &g_cam );
 }

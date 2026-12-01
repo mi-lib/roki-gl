@@ -393,7 +393,7 @@ void display_shadow(void)
 
 void reshape_ortho(int w, int h)
 {
-  rkglCameraSetViewport( &cam, 0, 0, w, h );
+  rkglCameraAdjustViewport( &cam, 0, 0, w, h );
   rkglCameraSetViewvolumeXYToScaleHeight( &cam, atof( opt[OPT_ORTHO].arg ) );
   rkglCameraPutViewvolume( &cam );
 }
@@ -475,7 +475,7 @@ void rk_penInitCamera(void)
   rkglCameraInit( &cam );
   zRGBByStr( &rgb, opt[OPT_BG].arg );
   rkglCameraSetBackgroundRGB( &cam, &rgb );
-  rkglCameraSetViewport( &cam, 0, 0, atoi( opt[OPT_WIDTH].arg ), atoi( opt[OPT_HEIGHT].arg ) );
+  rkglCameraAdjustViewport( &cam, 0, 0, atoi( opt[OPT_WIDTH].arg ), atoi( opt[OPT_HEIGHT].arg ) );
   if( opt[OPT_AUTO].flag && rkChainBoundingBall( &chain, &bball ) ){
     rkglCameraLookAt( &cam,
       zSphere3DCenter(&bball)->c.x+zSphere3DRadius(&bball)*18, zSphere3DCenter(&bball)->c.y, zSphere3DCenter(&bball)->c.z,
