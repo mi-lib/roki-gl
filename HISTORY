@@ -1,3 +1,7 @@
+2026.12.01. Changed _rkglShadowSetLight to approximate a parallel light by a distant point light. [rkgl_envmap]
+2026.12.01. Changed all shaders to support parallel lights. [rkgl_glsl]
+2026.12.01. Changed _rkglLightPosFromZTK and _rkglLightPosFPrint to read and write a directional light with a keyword parallel. [rkgl_optic]
+2026.12.01. Added rkglLightSetPosParallel. [rkgl_optic]
 2026.12.01. Fixed rkglCameraSetViewvolumeFrustumXY to compute the vertical field of view from top and bottom consistently with rkglCameraSetViewvolumeXYPerspective. [rkgl_camera]
 2026.12.01. Added C++ methods of rkglFog. [rkgl_optic]
 2026.11.30. Added test programs misc_test, camera_test, optic_test, and cpp_optic_test. [test]

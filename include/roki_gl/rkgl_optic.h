@@ -58,6 +58,7 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglLight ){
   rkglLight();
   ~rkglLight();
   void setPos(GLdouble x, GLdouble y, GLdouble z);
+  void setPosParallel(GLdouble x, GLdouble y, GLdouble z);
   void setAmbient(GLdouble red, GLdouble green, GLdouble blue);
   void setDiffuse(GLdouble red, GLdouble green, GLdouble blue);
   void setSpecular(GLdouble red, GLdouble green, GLdouble blue);
@@ -77,27 +78,32 @@ __BEGIN_DECLS
 
 /*! \brief set parameters of a light source.
  *
- * The following macros only set parameters of a light source \a light. They are sent to the GL
- * server when rkglLightPut() is called.
+ * rkglLightSetPos() sets the position of a point light source \a light.
+ * rkglLightSetPosParallel() sets the position of a parallel light source \a light. Actually, the
+ * light source is regarded as to be located at infinity in the direction (\a x, \a y, \a z). The
+ * attenuation coefficients are ignored in this case.
  *
- * rkglLightSetPos() sets the position of \a light.
  * rkglLightSetAmbient(), rkglLightSetDiffuse() and rkglLightSetSpecular() set the ambient, diffuse
  * and specular colors of \a light, respectively.
+ * \notes
+ * These macros only set parameters of a light source \a light. They are sent to the GL server when
+ * rkglLightPut() is called.
+ */
+#define rkglLightSetPos(light,x,y,z)         rkglFloat3To4( (light)->pos, x, y, z )
+#define rkglLightSetPosParallel(light,x,y,z) rkglFloat4( (light)->pos, x, y, z, 0 )
+#define rkglLightSetAmbient(light,r,g,b)     rkglFloat3To4( (light)->ambient, r, g, b )
+#define rkglLightSetDiffuse(light,r,g,b)     rkglFloat3To4( (light)->diffuse, r, g, b )
+#define rkglLightSetSpecular(light,r,g,b)    rkglFloat3To4( (light)->specular, r, g, b )
+
+/*! \brief direction, cut-off angle, and exponent of a spot light source.
+ *
  * rkglLightSetDirection(), rkglLightSetCutoffAngle() and rkglLightSetExponent() set the direction,
  * the cut-off angle (in degree) and the exponent of \a light as a spot light, respectively.
  * rkglLightSetSpot() sets all of them at once.
- * rkglLightSetAttenuation() sets the constant, linear and quadratic coefficients of attenuation of
- * \a light. The linear and quadratic coefficients are normalized by the distance of the light
- * source from the origin (in Manhattan and Euclidean norm, respectively), so that they are
- * rates at the origin.
- * rkglLightSetAttenuationConst(), rkglLightSetAttenuationLinear() and rkglLightSetAttenuationQuad()
- * set one of the coefficients and zero the others.
+ * \notes
+ * These macros only set parameters of a light source \a light. They are sent to the GL server when
+ * rkglLightPut() is called.
  */
-#define rkglLightSetPos(light,x,y,z)       rkglFloat3To4( (light)->pos, x, y, z )
-#define rkglLightSetAmbient(light,r,g,b)   rkglFloat3To4( (light)->ambient, r, g, b )
-#define rkglLightSetDiffuse(light,r,g,b)   rkglFloat3To4( (light)->diffuse, r, g, b )
-#define rkglLightSetSpecular(light,r,g,b)  rkglFloat3To4( (light)->specular, r, g, b )
-
 #define rkglLightSetDirection(light,x,y,z) do{ \
   rkglFloat3To4( (light)->direction, x, y, z ); \
   (light)->is_spotlight = true; \
@@ -116,6 +122,18 @@ __BEGIN_DECLS
   rkglLightSetExponent( light, exponent ); \
 } while(0)
 
+/*! \brief attenuation of a light source.
+ *
+ * rkglLightSetAttenuation() sets the constant, linear and quadratic coefficients of attenuation of
+ * \a light. The linear and quadratic coefficients are normalized by the distance of the light
+ * source from the origin (in Manhattan and Euclidean norm, respectively), so that they are
+ * rates at the origin.
+ * rkglLightSetAttenuationConst(), rkglLightSetAttenuationLinear() and rkglLightSetAttenuationQuad()
+ * set one of the coefficients and zero the others.
+ * \notes
+ * These macros only set parameters of a light source \a light. They are sent to the GL server when
+ * rkglLightPut() is called.
+ */
 #define rkglLightSetAttenuation(light,att_const,att_lin,att_quad) do{ \
   rkglFloat3( (light)->attenuation, att_const, att_lin, att_quad ); \
   (light)->is_attenuated = true; \
@@ -187,7 +205,15 @@ __ROKI_GL_EXPORT void rkglLightMove(rkglLight *light, GLfloat x, GLfloat y, GLfl
 #define ZTK_KEY_ROKIGL_LIGHT_ATTENUATION "attenuation"
 
 /*! \brief read a lighting information from a ZTK format processor.
- * No GL function is called, and no identifier is assigned until rkglLightPut() is called. */
+ *
+ * rkglLightFromZTK() reads a lighting information \a light from a ZTK format processor \a ztk.
+ * The position of the light source is given in either of the following forms:
+ *  pos: <x>, <y>, <z>
+ *  pos: <x>, <y>, <z>, parallel
+ * The former is for a point light source, and the latter for a directional light source (see
+ * rkglLightSetPosParallel()). If another string than parallel follows the coordinates, it is
+ * ignored with a warning, and the light source is regarded as a point light source.
+ */
 __ROKI_GL_EXPORT rkglLight *rkglLightFromZTK(rkglLight *light, ZTK *ztk);
 
 /*! \brief print out a lighting information to a file. */
@@ -220,6 +246,7 @@ __END_DECLS
 inline rkglLight::rkglLight(){ rkglLightInit( this ); }
 inline rkglLight::~rkglLight(){}
 inline void rkglLight::setPos(GLdouble x, GLdouble y, GLdouble z){ rkglLightSetPos( this, x, y, z ); }
+inline void rkglLight::setPosParallel(GLdouble x, GLdouble y, GLdouble z){ rkglLightSetPosParallel( this, x, y, z ); }
 inline void rkglLight::setAmbient(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetAmbient( this, red, green, blue ); }
 inline void rkglLight::setDiffuse(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetDiffuse( this, red, green, blue ); }
 inline void rkglLight::setSpecular(GLdouble red, GLdouble green, GLdouble blue){ rkglLightSetSpecular( this, red, green, blue ); }

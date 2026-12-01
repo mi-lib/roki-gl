@@ -52,11 +52,12 @@ vec4 mirror_color(vec2 uv)\
 }\
 void main(void)\
 {\
-  vec3 lv = gl_LightSource[0].position.xyz - pos;\
+  vec3 lv = gl_LightSource[0].position.xyz - pos * gl_LightSource[0].position.w;\
   float d = length( lv );\
-  float attenuation = 1.0 / ( gl_LightSource[0].constantAttenuation\
-                            + gl_LightSource[0].linearAttenuation * d\
-                            + gl_LightSource[0].quadraticAttenuation * d * d );\
+  float attenuation = gl_LightSource[0].position.w == 0.0 ? 1.0 :\
+    1.0 / ( gl_LightSource[0].constantAttenuation\
+          + gl_LightSource[0].linearAttenuation * d\
+          + gl_LightSource[0].quadraticAttenuation * d * d );\
   lv = normalize( lv );\
   vec3 n = normalize( norm );\
   vec4 ambient = gl_FrontLightProduct[0].ambient;\

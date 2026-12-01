@@ -30,12 +30,13 @@ void main(void)\
   gl_FragColor = vec4( 0.0 );\
   float attenuation = 1.0;\
   for(int i=0; i<num_of_light; i++ ){\
-    vec3 lv = gl_LightSource[i].position.xyz - pos;\
+    vec3 lv = gl_LightSource[i].position.xyz - pos * gl_LightSource[i].position.w;\
     if( gl_LightSource[i].spotCutoff == 180.0 ){\
       float d = length( lv );\
-      attenuation = 1.0 / ( gl_LightSource[i].constantAttenuation\
-                          + gl_LightSource[i].linearAttenuation * d\
-                          + gl_LightSource[i].quadraticAttenuation * d * d );\
+      attenuation = gl_LightSource[i].position.w == 0.0 ? 1.0 :\
+        1.0 / ( gl_LightSource[i].constantAttenuation\
+              + gl_LightSource[i].linearAttenuation * d\
+              + gl_LightSource[i].quadraticAttenuation * d * d );\
     }\
     lv = normalize( lv );\
     if( gl_LightSource[i].spotCutoff <= 90.0 ){\

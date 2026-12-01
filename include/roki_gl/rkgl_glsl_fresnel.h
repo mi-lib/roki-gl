@@ -41,7 +41,7 @@ uniform samplerCube environment_sampler;\
 uniform float transparency;\
 void main(void)\
 {\
-  vec3 lv = gl_LightSource[0].position.xyz - pos;\
+  vec3 lv = gl_LightSource[0].position.xyz - pos * gl_LightSource[0].position.w;\
   float d = length( lv );\
   lv = normalize( lv );\
   vec4 ambient = gl_FrontLightProduct[0].ambient;\

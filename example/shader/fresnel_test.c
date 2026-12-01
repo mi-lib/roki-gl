@@ -52,6 +52,13 @@ void keyboard(unsigned char key, int x, int y)
 {
   switch( key ){
   case 'b': disp_sphere = 1 - disp_sphere; break;
+  case 'p': /* switch the light source between point and parallel ones */
+    if( light.pos[3] == 0 )
+      rkglLightSetPos( &light, light.pos[0], light.pos[1], light.pos[2] );
+    else
+      rkglLightSetPosParallel( &light, light.pos[0], light.pos[1], light.pos[2] );
+    eprintf( "%s light\n", light.pos[3] == 0 ? "parallel" : "point" );
+    break;
   case 'q': case 'Q': case '\033':
     glDeleteProgram( shader_program0 );
     glDeleteProgram( shader_program1 );

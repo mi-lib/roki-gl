@@ -82,6 +82,12 @@ void assert_light_set(void)
     light.id == 0 && !light.is_spotlight && !light.is_attenuated );
 
   rkglLightInit( &light );
+  rkglLightSetPos( &light, 1, 2, 3 );
+  rkglLightSetPosParallel( &light, 1, 2, 3 );
+  zAssert( rkglLightSetPosParallel,
+    light.pos[0] == 1 && light.pos[1] == 2 && light.pos[2] == 3 && light.pos[3] == 0 );
+
+  rkglLightInit( &light );
   rkglLightSetDirection( &light, 0, -1, -2 );
   zAssert( rkglLightSetDirection, light.is_spotlight && float_equal( light.direction, direction, 3 ) );
   rkglLightInit( &light );
@@ -165,6 +171,65 @@ void assert_light_ztk(void)
   remove( LIGHT_FILE );
 }
 
+void assert_light_ztk_parallel(void)
+{
+  rkglLightArray la1, la2;
+  const GLfloat pos_parallel[] = { 1, 2, 3, 0 };
+  const GLfloat pos_point[] = { 4, 5, 6, 1 };
+  int i;
+  bool result;
+
+  /* a directional light (the default) */
+  zArrayInit( &la1 );
+  rkglLightArrayAlloc( &la1, 1 );
+  rkglLightArrayWriteZTK( &la1, LIGHT_FILE );
+  zArrayInit( &la2 );
+  rkglLightArrayReadZTK( &la2, LIGHT_FILE );
+  zAssert( rkglLightArrayWriteZTK + rkglLightArrayReadZTK (default directional light),
+    zArraySize(&la2) == 1 && check_light_equal( zArrayElemNC(&la1,0), zArrayElemNC(&la2,0) ) );
+  rkglLightArrayFree( &la1 );
+  rkglLightArrayFree( &la2 );
+
+  /* directional and point lights */
+  zArrayInit( &la1 );
+  rkglLightArrayAlloc( &la1, 2 );
+  rkglLightSetPosParallel( zArrayElemNC(&la1,0), -1, 2, 5 );
+  rkglLightSetDiffuse( zArrayElemNC(&la1,0), 0.5, 0.5, 0.5 );
+  rkglLightSetPos( zArrayElemNC(&la1,1), 3, -2, 1 );
+  rkglLightArrayWriteZTK( &la1, LIGHT_FILE );
+  zArrayInit( &la2 );
+  rkglLightArrayReadZTK( &la2, LIGHT_FILE );
+  for( result=true, i=0; i<zArraySize(&la1); i++ )
+    if( !check_light_equal( zArrayElemNC(&la1,i), zArrayElemNC(&la2,i) ) ) result = false;
+  zAssert( rkglLightArrayWriteZTK + rkglLightArrayReadZTK (directional and point lights),
+    zArraySize(&la2) == 2 && result );
+  rkglLightArrayFree( &la1 );
+  rkglLightArrayFree( &la2 );
+
+  /* light types */
+  write_file( LIGHT_FILE,
+    "[roki-gl::light]\n"
+    "pos: 1, 2, 3, parallel\n"
+    "[roki-gl::light]\n"
+    "pos: 4, 5, 6\n" );
+  zArrayInit( &la1 );
+  zAssert( rkglLightArrayReadZTK (parallel),
+    rkglLightArrayReadZTK( &la1, LIGHT_FILE ) && zArraySize(&la1) == 2 &&
+    float_equal( zArrayElemNC(&la1,0)->pos, pos_parallel, 4 ) &&
+    float_equal( zArrayElemNC(&la1,1)->pos, pos_point, 4 ) );
+  rkglLightArrayFree( &la1 );
+  write_file( LIGHT_FILE,
+    "[roki-gl::light]\n"
+    "pos: 4, 5, 6, spot\n" );
+  zArrayInit( &la1 );
+  eprintf( "(a warning is expected) " );
+  zAssert( rkglLightArrayReadZTK (unknown light type),
+    rkglLightArrayReadZTK( &la1, LIGHT_FILE ) && zArraySize(&la1) == 1 &&
+    float_equal( zArrayElemNC(&la1,0)->pos, pos_point, 4 ) );
+  rkglLightArrayFree( &la1 );
+  remove( LIGHT_FILE );
+}
+
 /* fog */
 
 void assert_fog_set(void)
@@ -243,6 +308,7 @@ int main(void)
 {
   assert_light_set();
   assert_light_ztk();
+  assert_light_ztk_parallel();
   assert_fog_set();
   assert_fog_ztk();
   return EXIT_SUCCESS;

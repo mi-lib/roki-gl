@@ -37,11 +37,12 @@ void main(void)\
   vec3 n = texture2DProj( normal_map, gl_TexCoord[0] ).xyz * 2.0 - 1.0;\
   vec3 norm2 = n.x * tan1 + n.y * tan2 + n.z * norm;\
   vec3 pos2 = pos + n.z * norm;\
-  vec3 lv = gl_LightSource[0].position.xyz - pos2;\
+  vec3 lv = gl_LightSource[0].position.xyz - pos2 * gl_LightSource[0].position.w;\
   float d = length( lv );\
-  float attenuation = 1.0 / ( gl_LightSource[0].constantAttenuation\
-                            + gl_LightSource[0].linearAttenuation * d\
-                            + gl_LightSource[0].quadraticAttenuation * d * d );\
+  float attenuation = gl_LightSource[0].position.w == 0.0 ? 1.0 :\
+    1.0 / ( gl_LightSource[0].constantAttenuation\
+          + gl_LightSource[0].linearAttenuation * d\
+          + gl_LightSource[0].quadraticAttenuation * d * d );\
   lv = normalize( lv );\
   vec4 ambient = gl_FrontLightProduct[0].ambient;\
   float cos_norm_lv = dot( norm2, lv );\

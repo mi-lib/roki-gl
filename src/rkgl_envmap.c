@@ -106,15 +106,25 @@ GLuint rkglShadowInit(rkglShadow *shadow, int width, int height, double radius, 
   return ( shadow->shader_program = 0 );
 }
 
+/* distance of a point light that approximates a directional light in shadow mapping,
+ * relative to the radius of the shadowed area. */
+#define RKGL_SHADOW_DIRECTIONAL_LIGHT_DISTANCE 100.0
+
 static void _rkglShadowSetLight(rkglShadow *shadow, rkglLight *light)
 {
-  double d;
+  double p[3], d, s = 1;
 
   d = sqrt( zSqr(light->pos[0]) + zSqr(light->pos[1]) + zSqr(light->pos[2]) );
+  if( light->pos[3] == 0 && d > 0 ){ /* a directional light is approximated by a distant point light */
+    s = RKGL_SHADOW_DIRECTIONAL_LIGHT_DISTANCE * shadow->radius / d;
+    d = RKGL_SHADOW_DIRECTIONAL_LIGHT_DISTANCE * shadow->radius;
+  }
+  p[0] = light->pos[0] * s;
+  p[1] = light->pos[1] * s;
+  p[2] = light->pos[2] * s;
   gluPerspective( 2*zRad2Deg( atan2( shadow->radius, d ) ),
     (GLdouble)shadow->width/shadow->height, d*0.1, d*10 + shadow->radius );
-  gluLookAt( light->pos[0], light->pos[1], light->pos[2], 0.0, 0.0, 0.0,
-    light->pos[1] - light->pos[2], light->pos[2] - light->pos[0], light->pos[0] - light->pos[1] );
+  gluLookAt( p[0], p[1], p[2], 0.0, 0.0, 0.0, p[1] - p[2], p[2] - p[0], p[0] - p[1] );
   glGetDoublev( GL_MODELVIEW_MATRIX, shadow->_lightview );
 }
 

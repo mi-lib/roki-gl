@@ -193,11 +193,20 @@ void rkglLightMove(rkglLight *light, GLfloat x, GLfloat y, GLfloat z)
 
 /* parse ZTK format */
 
+#define RKGL_LIGHT_PARALLEL "parallel"
+
 static void *_rkglLightPosFromZTK(void *obj, int i, void *arg, ZTK *ztk){
   double x, y, z;
   x = ZTKDouble(ztk);
   y = ZTKDouble(ztk);
   z = ZTKDouble(ztk);
+  if( ZTKValPtr(ztk) ){
+    if( ZTKValCmp( ztk, RKGL_LIGHT_PARALLEL ) ){
+      rkglLightSetPosParallel( (rkglLight*)obj, x, y, z );
+      return obj;
+    }
+    ZRUNWARN( "unknown light type %s, regarded as a point light", ZTKVal(ztk) );
+  }
   rkglLightSetPos( (rkglLight*)obj, x, y, z );
   return obj;
 }
@@ -255,7 +264,9 @@ static void *_rkglLightAttenuationFromZTK(void *obj, int i, void *arg, ZTK *ztk)
 }
 
 static bool _rkglLightPosFPrint(FILE *fp, int i, const void *obj){
-  fprintf( fp, "%g, %g, %g\n", ((rkglLight*)obj)->pos[0], ((rkglLight*)obj)->pos[1], ((rkglLight*)obj)->pos[2] );
+  fprintf( fp, "%g, %g, %g", ((rkglLight*)obj)->pos[0], ((rkglLight*)obj)->pos[1], ((rkglLight*)obj)->pos[2] );
+  if( ((rkglLight*)obj)->pos[3] == 0 ) fprintf( fp, ", %s", RKGL_LIGHT_PARALLEL );
+  fprintf( fp, "\n" );
   return true;
 }
 static bool _rkglLightAmbientFPrint(FILE *fp, int i, const void *obj){
