@@ -28,6 +28,16 @@ bool check_shadow(const rkglShadow *shadow, int w, int h, double radius, double 
     shadow->source == source;
 }
 
+void assert_cubemap(void)
+{
+  rkglCubeMap cubemap;
+
+  memset( &cubemap, 0xff, sizeof(rkglCubeMap) );
+  rkglCubeMapInit( &cubemap );
+  zAssert( rkglCubeMapInit,
+    cubemap.size == 256 && cubemap.texid == 0 && cubemap.fb == 0 && cubemap.rb == 0 );
+}
+
 void assert_shadow_set(void)
 {
   rkglShadow shadow;
@@ -125,6 +135,7 @@ void assert_shadow_ztk(void)
 
 int main(void)
 {
+  assert_cubemap();
   assert_shadow_set();
   assert_shadow_ztk();
   return EXIT_SUCCESS;

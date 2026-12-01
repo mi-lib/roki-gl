@@ -9,8 +9,7 @@ bool disp_sphere = true;
 rkglCamera cam;
 rkglLight light;
 
-#define TEX_WIDTH  256
-#define TEX_HEIGHT 256
+rkglCubeMap cubemap;
 
 GLuint shader_program0;
 GLuint shader_program1;
@@ -27,7 +26,7 @@ void draw(void)
 
 void display(void)
 {
-  rkglReflectionRefraction( TEX_WIDTH, TEX_HEIGHT, &cam, &light, draw, zSphere3DCenter(&sphere) );
+  rkglCubeMapUpdate( &cubemap, &cam, &light, zSphere3DCenter(&sphere), draw );
   rkglCameraPut( &cam );
   rkglLightPut( &light );
   glPushMatrix();
@@ -37,11 +36,14 @@ void display(void)
   rkglShaderSetFresnelReflectivity( shader_program1, 0.3 );
   rkglShaderSetFresnelRefractionIndex( shader_program1, 1.03 );
   rkglShaderSetViewMatTranspose( shader_program1 );
+  glActiveTexture( GL_TEXTURE0 );
+  rkglCubeMapBind( &cubemap );
   rkglShaderSetFresnelEnvironmentSampler( shader_program1, 0 );
   if( disp_sphere )
     glCallList( sphere_id );
   else
     glCallList( box_id );
+  rkglCubeMapUnbind();
   glUseProgram( 0 );
   draw();
   glPopMatrix();
@@ -62,6 +64,7 @@ void keyboard(unsigned char key, int x, int y)
   case 'q': case 'Q': case '\033':
     glDeleteProgram( shader_program0 );
     glDeleteProgram( shader_program1 );
+    rkglCubeMapDestroy( &cubemap );
     exit( EXIT_SUCCESS );
   default: ;
   }
@@ -164,7 +167,7 @@ void init(void)
   rkglBox( &box, RKGL_FACE );
   glEndList();
 
-  rkglTextureGenCubeMap( TEX_WIDTH, TEX_HEIGHT );
+  if( !rkglCubeMapCreate( &cubemap, 0 ) ) exit( EXIT_FAILURE );
   shader_program0 = rkglShaderCreatePhong();
   shader_program1 = rkglShaderCreateFresnel();
 }

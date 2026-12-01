@@ -93,8 +93,6 @@ __ROKI_GL_EXPORT GLuint rkglFramebufferAttachRenderbuffer(int width, int height)
 
 __ROKI_GL_EXPORT const GLenum rkgl_cubemap_id[];
 
-__ROKI_GL_EXPORT void rkglTextureGenCubeMap(int width, int height);
-
 /* projection mapping */
 
 __ROKI_GL_EXPORT void rkglTextureGenProjectionObject(void);

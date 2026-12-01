@@ -187,20 +187,6 @@ const GLenum rkgl_cubemap_id[] = {
   GL_TEXTURE_CUBE_MAP_NEGATIVE_Z,
 };
 
-/* generate a cube map. */
-void rkglTextureGenCubeMap(int width, int height)
-{
-  int i;
-
-  for( i=0; i<6; i++ )
-    glTexImage2D( rkgl_cubemap_id[i], 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-}
-
 /* projection mapping */
 
 /* generate a square texture map for projection mapping to an object. */
