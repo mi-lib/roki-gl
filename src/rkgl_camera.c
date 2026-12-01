@@ -157,7 +157,7 @@ void rkglCameraSetViewvolumeOrthoXY(rkglCamera *camera, GLdouble left, GLdouble 
 /* set viewvolume of a camera that produces a perspective projection. */
 void rkglCameraSetViewvolumeFrustumXY(rkglCamera *camera, GLdouble left, GLdouble right, GLdouble bottom, GLdouble top)
 {
-  rkglCameraSetViewvolumeFovy( camera, zRad2Deg( 2 * atan2( fabs( 0.5 * ( right - left ) ), camera->znear ) ) );
+  rkglCameraSetViewvolumeFovy( camera, zRad2Deg( 2 * atan2( fabs( 0.5 * ( top - bottom ) ), camera->znear ) ) );
   rkglCameraSetViewvolumeXY( camera, left, right, bottom, top );
   rkglCameraSetFrustum( camera );
 }

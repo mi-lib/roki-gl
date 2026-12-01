@@ -1,3 +1,4 @@
+2026.12.01. Fixed rkglCameraSetViewvolumeFrustumXY to compute the vertical field of view from top and bottom consistently with rkglCameraSetViewvolumeXYPerspective. [rkgl_camera]
 2026.12.01. Added C++ methods of rkglFog. [rkgl_optic]
 2026.11.30. Added test programs misc_test, camera_test, optic_test, and cpp_optic_test. [test]
 2026.11.30. Fixed rkglLightArrayAlloc to initialize all lights. [rkgl_optic]

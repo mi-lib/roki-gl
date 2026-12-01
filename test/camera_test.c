@@ -33,6 +33,12 @@ void assert_viewvolume(void)
   rkglCameraSetViewvolumeXYPerspective( &cam, 1.5 );
   zAssert( rkglCameraSetViewvolumeXYPerspective,
     check_viewvolume_xy( &cam, -3, 3, -2, 2 ) && cam._viewvolume_f == glFrustum );
+
+  /* vertical field of view has to be consistent with rkglCameraSetViewvolumeXYPerspective() */
+  rkglCameraSetViewvolumeZ( &cam, 2, 100 );
+  rkglCameraSetViewvolumeFrustumXY( &cam, -3, 3, -2, 2 );
+  zAssert( rkglCameraSetViewvolumeFrustumXY,
+    check_viewvolume_xy( &cam, -3, 3, -2, 2 ) && zIsTol( cam.fovy - 90, TOL ) && cam._viewvolume_f == glFrustum );
 }
 
 void assert_viewframe(void)

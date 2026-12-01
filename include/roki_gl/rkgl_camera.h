@@ -21,7 +21,7 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglCamera ){
   double top;               /*! \brief top of frontal plane of viewvolume */
   double znear;             /*! \brief z-near of viewvolume */
   double zfar;              /*! \brief z-far of viewvolume */
-  double fovy;              /*! \brief field of view in y-direction */
+  double fovy;              /*! \brief vertical field of view (in degree) */
   zFrame3D viewframe;       /*! \brief view frame */
   /*! \cond */
   GLdouble _viewvolume[16]; /* viewvolume */
@@ -180,10 +180,10 @@ __ROKI_GL_EXPORT void rkglCameraPutViewvolume(rkglCamera *camera);
   (camera)->zfar = (_zfar); \
 } while(0)
 
-/*! \brief set field of view in y-direction of a camera. */
+/*! \brief set vertical field of view (in degree) of a camera. */
 #define rkglCameraSetViewvolumeFovy(camera,_fovy) ( (camera)->fovy = (_fovy) )
 
-/*! \brief set near-far boundaries of viewvolume and field of view in y-direction of a camera. */
+/*! \brief set near-far boundaries of viewvolume and vertical field of view (in degree) of a camera. */
 #define rkglCameraSetViewvolumeZFovy(camera,_znear,_zfar,_fovy) do{ \
   rkglCameraSetViewvolumeZ( camera, _znear, _zfar ); \
   rkglCameraSetViewvolumeFovy( camera, _fovy ); \
