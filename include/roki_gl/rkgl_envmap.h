@@ -31,6 +31,16 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglCubeMap ){
   GLuint fb;    /* framebuffer */
   GLuint rb;    /* renderbuffer for depth */
   /*! \endcond */
+#ifdef __cplusplus
+  rkglCubeMap();
+  ~rkglCubeMap();
+  rkglCubeMap *init();
+  bool create(int size=0);
+  void destroy();
+  void update(rkglCamera *cam, rkglLight *light, const zVec3D *center, void (* draw)(void));
+  void bind() const;
+  void unbind() const;
+#endif /* __cplusplus */
 };
 
 __BEGIN_DECLS
@@ -79,6 +89,17 @@ __ROKI_GL_EXPORT void rkglCubeMapUpdate(rkglCubeMap *cubemap, rkglCamera *cam, r
 
 __END_DECLS
 
+#ifdef __cplusplus
+inline rkglCubeMap::rkglCubeMap(){ rkglCubeMapInit( this ); }
+inline rkglCubeMap::~rkglCubeMap(){}
+inline rkglCubeMap *rkglCubeMap::init(){ return rkglCubeMapInit( this ); }
+inline bool rkglCubeMap::create(int size){ return rkglCubeMapCreate( this, size ); }
+inline void rkglCubeMap::destroy(){ rkglCubeMapDestroy( this ); }
+inline void rkglCubeMap::update(rkglCamera *cam, rkglLight *light, const zVec3D *center, void (* draw)(void)){ rkglCubeMapUpdate( this, cam, light, center, draw ); }
+inline void rkglCubeMap::bind() const { rkglCubeMapBind( this ); }
+inline void rkglCubeMap::unbind() const { rkglCubeMapUnbind(); }
+#endif /* __cplusplus */
+
 /*! \struct rkglShadow
  * \brief parameters for shadow mapping.
  */
@@ -97,6 +118,30 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglShadow ){
   GLuint shader_program; /* shader program in GLSL */
   double _lightview[16];
   /*! @endcond */
+#ifdef __cplusplus
+  rkglShadow();
+  ~rkglShadow();
+  rkglShadow *init();
+  void setSize(int w, int h);
+  void setRadius(double r);
+  void setCenter(double x, double y, double z);
+  void setDarknessRatio(double r);
+  void setBlur(double b);
+  void setSource(rkglLight *light);
+  void enableAntiZFighting();
+  void disableAntiZFighting();
+  bool create();
+  void destroy();
+  void draw(rkglCamera *cam, void (* scene)(void));
+  rkglShadow *fromZTK(const rkglLightArray *lightarray, ZTK *ztk);
+  void fprintZTK(FILE *fp) const;
+  rkglShadow *readZTK(const rkglLightArray *lightarray, const char filename[]);
+  bool writeZTK(const char filename[]) const;
+#ifdef __ROKI_GL_USE_GLEW
+  bool createGLSL();
+  void drawGLSL(rkglCamera *cam, void (* scene)(void));
+#endif /* __ROKI_GL_USE_GLEW */
+#endif /* __cplusplus */
 };
 
 __BEGIN_DECLS
@@ -217,6 +262,31 @@ __ROKI_GL_EXPORT void rkglShadowDrawGLSL(rkglShadow *shadow, rkglCamera *cam, vo
 
 __END_DECLS
 
+#ifdef __cplusplus
+inline rkglShadow::rkglShadow(){ rkglShadowInit( this ); }
+inline rkglShadow::~rkglShadow(){}
+inline rkglShadow *rkglShadow::init(){ return rkglShadowInit( this ); }
+inline void rkglShadow::setSize(int w, int h){ rkglShadowSetSize( this, w, h ); }
+inline void rkglShadow::setRadius(double r){ rkglShadowSetRadius( this, r ); }
+inline void rkglShadow::setCenter(double x, double y, double z){ rkglShadowSetCenter( this, x, y, z ); }
+inline void rkglShadow::setDarknessRatio(double r){ rkglShadowSetDarknessRatio( this, r ); }
+inline void rkglShadow::setBlur(double b){ rkglShadowSetBlur( this, b ); }
+inline void rkglShadow::setSource(rkglLight *light){ rkglShadowSetSource( this, light ); }
+inline void rkglShadow::enableAntiZFighting(){ rkglShadowEnableAntiZFighting( this ); }
+inline void rkglShadow::disableAntiZFighting(){ rkglShadowDisableAntiZFighting( this ); }
+inline bool rkglShadow::create(){ return rkglShadowCreate( this ); }
+inline void rkglShadow::destroy(){ rkglShadowDestroy( this ); }
+inline void rkglShadow::draw(rkglCamera *cam, void (* scene)(void)){ rkglShadowDraw( this, cam, scene ); }
+inline rkglShadow *rkglShadow::fromZTK(const rkglLightArray *lightarray, ZTK *ztk){ return rkglShadowFromZTK( this, lightarray, ztk ); }
+inline void rkglShadow::fprintZTK(FILE *fp) const { rkglShadowFPrintZTK( fp, this ); }
+inline rkglShadow *rkglShadow::readZTK(const rkglLightArray *lightarray, const char filename[]){ return rkglShadowReadZTK( this, lightarray, filename ); }
+inline bool rkglShadow::writeZTK(const char filename[]) const { return rkglShadowWriteZTK( this, filename ); }
+#ifdef __ROKI_GL_USE_GLEW
+inline bool rkglShadow::createGLSL(){ return rkglShadowCreateGLSL( this ); }
+inline void rkglShadow::drawGLSL(rkglCamera *cam, void (* scene)(void)){ rkglShadowDrawGLSL( this, cam, scene ); }
+#endif /* __ROKI_GL_USE_GLEW */
+#endif /* __cplusplus */
+
 /*! \struct rkglMirror
  * \brief parameters for planar mirror reflection.
  */
@@ -236,6 +306,18 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglMirror ){
   GLfloat _plane[4];     /* mirror plane in the eye frame */
   bool _active;          /* whether the camera is on the reflective side */
   /*! @endcond */
+#ifdef __cplusplus
+  void setReflectivity(double r);
+  void setRoughness(double r);
+#ifdef __ROKI_GL_USE_GLEW
+  GLuint initGLSL(int width, int height, double reflectivity, double roughness);
+  void setPlane(const zVec3D *point, const zVec3D *norm);
+  void reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void));
+  void putGLSL(void (* surface)(void));
+  void drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void));
+  void deleteGLSL();
+#endif /* __ROKI_GL_USE_GLEW */
+#endif /* __cplusplus */
 };
 
 __BEGIN_DECLS
@@ -295,5 +377,18 @@ __ROKI_GL_EXPORT void rkglMirrorDeleteGLSL(rkglMirror *mirror);
 #endif /* __ROKI_GL_USE_GLEW */
 
 __END_DECLS
+
+#ifdef __cplusplus
+inline void rkglMirror::setReflectivity(double r){ rkglMirrorSetReflectivity( this, r ); }
+inline void rkglMirror::setRoughness(double r){ rkglMirrorSetRoughness( this, r ); }
+#ifdef __ROKI_GL_USE_GLEW
+inline GLuint rkglMirror::initGLSL(int width, int height, double reflectivity, double roughness){ return rkglMirrorInitGLSL( this, width, height, reflectivity, roughness ); }
+inline void rkglMirror::setPlane(const zVec3D *point, const zVec3D *norm){ rkglMirrorSetPlane( this, point, norm ); }
+inline void rkglMirror::reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void)){ rkglMirrorReflectGLSL( this, cam, light, scene ); }
+inline void rkglMirror::putGLSL(void (* surface)(void)){ rkglMirrorPutGLSL( this, surface ); }
+inline void rkglMirror::drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void)){ rkglMirrorDrawGLSL( this, cam, light, scene, surface ); }
+inline void rkglMirror::deleteGLSL(){ rkglMirrorDeleteGLSL( this ); }
+#endif /* __ROKI_GL_USE_GLEW */
+#endif /* __cplusplus */
 
 #endif /* __RKGL_ENVMAP_H__ */

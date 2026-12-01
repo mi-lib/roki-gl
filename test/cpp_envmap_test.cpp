@@ -1,0 +1,70 @@
+#include <roki_gl/roki_gl.h>
+
+#define SHADOWFILE "_cpp_envmap_test_shadow.ztk"
+
+/* only methods that do not call GL are tested. */
+
+void assert_cubemap()
+{
+  rkglCubeMap cubemap;
+
+  zAssert( rkglCubeMap::rkglCubeMap,
+    cubemap.size == RKGL_CUBEMAP_TEXTURE_SIZE && cubemap.texid == 0 && cubemap.fb == 0 && cubemap.rb == 0 );
+  cubemap.size = 512;
+  zAssert( rkglCubeMap::init, cubemap.init() == &cubemap && cubemap.size == RKGL_CUBEMAP_TEXTURE_SIZE );
+}
+
+void assert_shadow()
+{
+  rkglShadow shadow, shadow2;
+  rkglLightArray la;
+
+  zAssert( rkglShadow::rkglShadow,
+    shadow.width == 1024 && shadow.height == 1024 && shadow.radius == 1 && zVec3DIsTiny( &shadow.center ) &&
+    shadow.darkness_ratio == 0.2 && shadow.blur == 0 && shadow.source == NULL && shadow.antizfighting &&
+    shadow.texid == 0 && shadow.fb == 0 && shadow.shader_program == 0 );
+  zArrayInit( &la );
+  rkglLightArrayAlloc( &la, 2 );
+  zNameSet( zArrayElemNC(&la,1), "lamp" );
+  shadow.setSize( 512, 256 );
+  shadow.setRadius( 3 );
+  shadow.setCenter( 1, -2, 0.5 );
+  shadow.setDarknessRatio( 0.5 );
+  shadow.setBlur( 0.01 );
+  shadow.setSource( zArrayElemNC(&la,1) );
+  shadow.disableAntiZFighting();
+  zAssert( rkglShadow::set*,
+    shadow.width == 512 && shadow.height == 256 && shadow.radius == 3 &&
+    shadow.center.c.x == 1 && shadow.center.c.y == -2 && shadow.center.c.z == 0.5 &&
+    shadow.darkness_ratio == 0.5 && shadow.blur == 0.01 && shadow.source == zArrayElemNC(&la,1) && !shadow.antizfighting );
+  shadow.enableAntiZFighting();
+  zAssert( rkglShadow::enableAntiZFighting, shadow.antizfighting );
+  const rkglShadow &cshadow = shadow;
+  zAssert( rkglShadow::writeZTK (const), cshadow.writeZTK( SHADOWFILE ) );
+  zAssert( rkglShadow::readZTK, shadow2.readZTK( &la, SHADOWFILE ) == &shadow2 &&
+    shadow2.width == 512 && shadow2.height == 256 && shadow2.radius == 3 &&
+    shadow2.center.c.x == 1 && shadow2.center.c.y == -2 && shadow2.center.c.z == 0.5 &&
+    shadow2.darkness_ratio == 0.5 && shadow2.blur == 0.01 && shadow2.source == zArrayElemNC(&la,1) );
+  shadow2.init();
+  zAssert( rkglShadow::init, shadow2.width == 1024 && shadow2.radius == 1 && shadow2.source == NULL );
+  remove( SHADOWFILE );
+  rkglLightArrayFree( &la );
+}
+
+void assert_mirror()
+{
+  rkglMirror mirror;
+
+  mirror.setReflectivity( 0.5 );
+  mirror.setRoughness( 0.1 );
+  zAssert( rkglMirror::setReflectivity, mirror.reflectivity == 0.5 );
+  zAssert( rkglMirror::setRoughness, mirror.roughness == 0.1 );
+}
+
+int main(void)
+{
+  assert_cubemap();
+  assert_shadow();
+  assert_mirror();
+  return EXIT_SUCCESS;
+}
