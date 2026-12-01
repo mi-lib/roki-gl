@@ -1,3 +1,8 @@
+2026.12.01. Changed rkglTextureGenCubeMap to clamp textures to edges so that seams between faces of a cube map are not visible. [rkgl_texture]
+2026.12.01. Changed rkglReflectionRefraction to use the far boundary of the viewvolume of the camera given. [rkgl_envmap]
+2026.12.01. Fixed rkglReflectionRefraction to clear each face of a cube map after setting the viewport. [rkgl_envmap]
+2026.12.01. Fixed rkglReflectionRefraction to initialize the camera to render a cube map. [rkgl_envmap]
+2026.12.01. Fixed rkglReflectionRefraction to put the viewvolume with the field of view of 90 degrees. [rkgl_envmap]
 2026.12.01. Changed apps and examples to use rkglCameraAdjustViewport instead of rkglCameraSetViewport. [app, example]
 2026.12.01. Changed rkglReshapeFuncGLUT, rkglReshapeFuncGLFW, rkglReshapeGLX, and rkglReflectionRefraction to use rkglCameraAdjustViewport instead of rkglCameraSetViewport. [roki_glut, roki_glfw, roki_glx, rkgl_envmap]
 2026.12.01. Redefined rkglCameraSetViewport as a macro that sets viewport of a camera without calling GL functions. [rkgl_camera]

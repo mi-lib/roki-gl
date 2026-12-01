@@ -8,12 +8,16 @@
 
 /* reflection and refraction mapping */
 
+/* near boundary of viewvolume to render the environment */
+#define RKGL_REFLECTION_REFRACTION_NEAR 0.1
+
 #ifdef __cplusplus
 #define _vec3D_(x,y,z) { x, y, z }
 #else
 #define _vec3D_(x,y,z) { { x, y, z } }
 #endif /* __cplusplus */
 
+/* render the environment around a point to a cube map. */
 void rkglReflectionRefraction(int width, int height, rkglCamera *cam, rkglLight *light, void (* draw)(void), zVec3D *center)
 {
   rkglCamera view;
@@ -35,13 +39,14 @@ void rkglReflectionRefraction(int width, int height, rkglCamera *cam, rkglLight 
   };
   int i;
 
-  rkglCameraSetPlatform( &view, NULL );
+  rkglCameraInit( &view );
   rkglCameraCopyBackground( cam, &view );
+  rkglCameraAdjustViewport( &view, 0, 0, width, height );
+  rkglCameraSetViewvolumeZFovy( &view, RKGL_REFLECTION_REFRACTION_NEAR, cam->zfar, 90.0 );
+  rkglCameraSetViewvolumeXYPerspective( &view, 1.0 );
+  rkglCameraPutViewvolume( &view );
   for( i=0; i<6; i++ ){
     rkglClear();
-    rkglCameraAdjustViewport( &view, 0, 0, width, height );
-    rkglCameraSetViewvolumeZFovy( &view, 0.1, 100.0, 90.0 );
-    rkglCameraSetViewvolumeXYPerspective( &view, 1.0 );
     rkglCameraLookAt( &view,
       center->c.x, center->c.y, center->c.z,
       center->c.x+viewvec[i].c.x, center->c.y+viewvec[i].c.y, center->c.z+viewvec[i].c.z,

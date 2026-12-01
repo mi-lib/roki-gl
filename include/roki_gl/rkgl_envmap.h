@@ -16,6 +16,18 @@ __BEGIN_DECLS
 
 /* reflection and refraction mapping */
 
+/*! \brief render the environment around a point to a cube map.
+ *
+ * rkglReflectionRefraction() renders a scene drawn by \a draw to six faces of the currently
+ * bound cube map texture, each of which is viewed from a point \a center with the field of view
+ * of 90 degrees. \a width and \a height are the size of each face of the cube map.
+ * \a cam is a camera to view the whole scene. Its background color and far boundary of the
+ * viewvolume are used, and its viewport and viewvolume are restored afterward.
+ * \a light is a light source to illuminate the scene.
+ * \notes
+ * Each face is rendered to the current framebuffer and is copied to the texture, so that the
+ * framebuffer has to be larger than \a width x \a height.
+ */
 __ROKI_GL_EXPORT void rkglReflectionRefraction(int width, int height, rkglCamera *cam, rkglLight *light, void (* draw)(void), zVec3D *center);
 
 __END_DECLS
