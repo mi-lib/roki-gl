@@ -3,7 +3,7 @@
 int room_id;
 
 rkglCamera cam;
-rkglLight light;
+rkglLightArray lightarray;
 rkglShadow shadow;
 
 void draw(void)
@@ -34,7 +34,7 @@ void draw(void)
 
 void display(void)
 {
-  rkglShadowDrawGLSL( &shadow, &cam, &light, draw );
+  rkglShadowDrawGLSL( &shadow, &cam, draw );
   glutSwapBuffers();
 }
 
@@ -42,20 +42,44 @@ void keyboard(unsigned char key, int x, int y)
 {
   switch( key ){
   case 'p': /* switch the light source between point and parallel ones */
-    if( light.pos[3] == 0 )
-      rkglLightSetPos( &light, light.pos[0], light.pos[1], light.pos[2] );
+    if( !shadow.source ) break;
+    if( shadow.source->pos[3] == 0 )
+      rkglLightSetPos( shadow.source, shadow.source->pos[0], shadow.source->pos[1], shadow.source->pos[2] );
     else
-      rkglLightSetPosParallel( &light, light.pos[0], light.pos[1], light.pos[2] );
-    eprintf( "%s light\n", light.pos[3] == 0 ? "parallel" : "point" );
+      rkglLightSetPosParallel( shadow.source, shadow.source->pos[0], shadow.source->pos[1], shadow.source->pos[2] );
+    eprintf( "%s light\n", shadow.source->pos[3] == 0 ? "parallel" : "point" );
     break;
   case 'q': case 'Q': case '\033':
-    rkglShadowDeleteGLSL( &shadow );
+    rkglShadowDestroy( &shadow );
+    rkglLightArrayFree( &lightarray );
     exit( EXIT_SUCCESS );
   default: ;
   }
 }
 
-void init(void)
+/* default light and shadow, used if no ZTK file is given */
+void init_light_shadow_default(void)
+{
+  rkglLight *light;
+
+  rkglLightArrayFree( &lightarray );
+  rkglLightArrayAlloc( &lightarray, 1 );
+  light = zArrayElemNC(&lightarray,0);
+  zNameSet( light, "sun" );
+  rkglLightSetAmbient( light, 0.3, 0.3, 0.3 );
+  rkglLightSetDiffuse( light, 1.0, 1.0, 1.0 );
+  rkglLightSetSpecular( light, 0, 0, 0 );
+  rkglLightSetPos( light, 5, -8, 20 );
+  rkglLightSetAttenuationConst( light, 1.0 );
+
+  rkglShadowInit( &shadow );
+  rkglShadowSetSize( &shadow, 256, 256 );
+  rkglShadowSetRadius( &shadow, 50.0 );
+  rkglShadowSetBlur( &shadow, 0.2 );
+  rkglShadowSetSource( &shadow, light );
+}
+
+void init(const char *file)
 {
   zVec3D pc0, pc1, pc2;
   zOpticalInfo oi, oi2;
@@ -66,9 +90,10 @@ void init(void)
   rkglSetDefaultCamera( &cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0, 0, 0 );
-  rkglLightMove( &light, 5, -8, 20 );
-  rkglLightSetAttenuationConst( &light, 1.0 );
+  zArrayInit( &lightarray );
+  if( !file || !rkglLightArrayReadZTK( &lightarray, file ) || !rkglShadowReadZTK( &shadow, &lightarray, file ) )
+    init_light_shadow_default();
+  rkglShadowFPrintZTK( stdout, &shadow );
 
   rkglCameraSetViewframe( &cam, 8, 0, 8, 0, -30, 0 );
 
@@ -81,7 +106,7 @@ void init(void)
   rkglCheckerBoard( &pc0, &pc1, &pc2, 10, 10, &oi, &oi2 );
   glEndList();
 
-  rkglShadowInitGLSL( &shadow, 256, 256, 50.0, 0.2, 0.2 );
+  rkglShadowCreateGLSL( &shadow );
 }
 
 int main(int argc, char *argv[])
@@ -90,7 +115,7 @@ int main(int argc, char *argv[])
   rkglWindowCreateGLUT( 0, 0, 640, 480, argv[0] );
   glutDisplayFunc( display );
   glutKeyboardFunc( keyboard );
-  init();
+  init( argc > 1 ? argv[1] : NULL );
   glutMainLoop();
   return 0;
 }

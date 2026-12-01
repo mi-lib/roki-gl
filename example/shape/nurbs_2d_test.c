@@ -148,7 +148,7 @@ void init(void)
   glLightModeli( GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE );
   glEnable( GL_AUTO_NORMAL );
   glDisable( GL_CULL_FACE );
-  rkglLightCreate( &light, 0.0, 0.0, 0.0, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &light, 0.0, 0.0, 0.0, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &light, 0, 0, 10 );
 
   for( i=0; i<NUM_NURBS; i++ ){

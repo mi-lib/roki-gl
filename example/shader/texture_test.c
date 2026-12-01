@@ -104,7 +104,7 @@ void init(void)
   rkglSetDefaultCamera( &cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &light, 10, 3, 10 );
 
   make_check_texture( &tex[0], 256, 256, 4 );

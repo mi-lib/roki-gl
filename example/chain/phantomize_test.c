@@ -101,7 +101,7 @@ void init(void)
   rkglSetDefaultCamera( &g_cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &g_light, 0.8, 0.8, 0.8, 1.0, 1.0, 1.0, 0.2, 0.2, 0.2 );
+  rkglLightCreate( &g_light, 0.8, 0.8, 0.8, 1.0, 1.0, 1.0, 0.2, 0.2, 0.2, NULL );
   rkglLightMove( &g_light, 1, 3, 6 );
 
   rkChainReadZTK( &g_chain, "../model/puma.ztk" );

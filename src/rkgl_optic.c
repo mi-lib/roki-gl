@@ -80,6 +80,7 @@ void rkglMaterial(zOpticalInfo *oi)
 /* initialize a light. */
 rkglLight *rkglLightInit(rkglLight *light)
 {
+  zNameSetPtr( light, NULL );
   light->id = 0; /* not assigned */
   rkglFloat4( light->pos, 0, 0, 1, 0 );
   rkglFloat3To4( light->ambient, 0, 0, 0 );
@@ -139,10 +140,14 @@ int rkglLightNum(void)
 }
 
 /* create a light source. */
-bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb)
+bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLfloat dr, GLfloat dg, GLfloat db, GLfloat sr, GLfloat sg, GLfloat sb, const char *name)
 {
   rkglLightInit( light );
-  if( ( light->id = _rkglLightNew() ) == 0 ) return false;
+  if( name && !zNameSet( light, name ) ) return false;
+  if( ( light->id = _rkglLightNew() ) == 0 ){
+    zNameFree( light );
+    return false;
+  }
   rkglLightSetAmbient( light, ar, ag, ab );
   rkglLightSetDiffuse( light, dr, dg, db );
   rkglLightSetSpecular( light, sr, sg, sb );
@@ -154,6 +159,7 @@ bool rkglLightCreate(rkglLight *light, GLfloat ar, GLfloat ag, GLfloat ab, GLflo
 void rkglLightDestroy(rkglLight *light)
 {
   if( light->id != 0 ) _rkglLightRelease( light->id );
+  zNameFree( light );
   rkglLightInit( light );
 }
 
@@ -195,6 +201,10 @@ void rkglLightMove(rkglLight *light, GLfloat x, GLfloat y, GLfloat z)
 
 #define RKGL_LIGHT_PARALLEL "parallel"
 
+static void *_rkglLightNameFromZTK(void *obj, int i, void *arg, ZTK *ztk){
+  zNameSet( (rkglLight*)obj, ZTKVal(ztk) );
+  return zNamePtr((rkglLight*)obj) ? obj : NULL;
+}
 static void *_rkglLightPosFromZTK(void *obj, int i, void *arg, ZTK *ztk){
   double x, y, z;
   x = ZTKDouble(ztk);
@@ -263,6 +273,11 @@ static void *_rkglLightAttenuationFromZTK(void *obj, int i, void *arg, ZTK *ztk)
   return obj;
 }
 
+static bool _rkglLightNameFPrint(FILE *fp, int i, const void *obj){
+  if( !zNamePtr((rkglLight*)obj) ) return false;
+  fprintf( fp, "%s\n", zName((rkglLight*)obj) );
+  return true;
+}
 static bool _rkglLightPosFPrint(FILE *fp, int i, const void *obj){
   fprintf( fp, "%g, %g, %g", ((rkglLight*)obj)->pos[0], ((rkglLight*)obj)->pos[1], ((rkglLight*)obj)->pos[2] );
   if( ((rkglLight*)obj)->pos[3] == 0 ) fprintf( fp, ", %s", RKGL_LIGHT_PARALLEL );
@@ -303,6 +318,7 @@ static bool _rkglLightAttenuationFPrint(FILE *fp, int i, const void *obj){
 }
 
 static const ZTKPrp __ztk_prp_light[] = {
+  { ZTK_KEY_ROKIGL_LIGHT_NAME,        1, _rkglLightNameFromZTK,        _rkglLightNameFPrint },
   { ZTK_KEY_ROKIGL_LIGHT_POS,         1, _rkglLightPosFromZTK,         _rkglLightPosFPrint },
   { ZTK_KEY_ROKIGL_LIGHT_AMBIENT,     1, _rkglLightAmbientFromZTK,     _rkglLightAmbientFPrint },
   { ZTK_KEY_ROKIGL_LIGHT_DIFFUSE,     1, _rkglLightDiffuseFromZTK,     _rkglLightDiffuseFPrint },
@@ -352,9 +368,29 @@ void rkglLightArrayFree(rkglLightArray *lightarray)
   zArrayFree( lightarray );
 }
 
+/* find a light from an array by name. */
+rkglLight *rkglLightArrayFindByName(const rkglLightArray *lightarray, const char *name)
+{
+  rkglLight *light;
+
+  zArrayFindName( lightarray, name, light );
+  return light;
+}
+
 static void *_rkglLightArrayLightFromZTK(void *obj, int i, void *arg, ZTK *ztk)
 {
-  return rkglLightFromZTK( zArrayElemNC((rkglLightArray*)obj,i), ztk );
+  rkglLight *light;
+  int j;
+
+  if( !( light = rkglLightFromZTK( zArrayElemNC((rkglLightArray*)obj,i), ztk ) ) ) return NULL;
+  if( zNamePtr(light) )
+    for( j=0; j<i; j++ )
+      if( zNamePtr(zArrayElemNC((rkglLightArray*)obj,j)) &&
+          strcmp( zName(light), zName(zArrayElemNC((rkglLightArray*)obj,j)) ) == 0 ){
+        ZRUNWARN( "light %s duplicated", zName(light) );
+        break;
+      }
+  return light;
 }
 
 static bool _rkglLightArrayLightFPrintZTK(FILE *fp, int i, const void *obj)

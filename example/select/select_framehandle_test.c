@@ -73,7 +73,7 @@ void init(void)
   rkglCameraSetViewvolumeZFovy( &g_cam, 1, 100, 30.0 );
   rkglSetDefaultCamera( &g_cam );
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &g_light, 0.4, 0.4, 0.4, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &g_light, 0.4, 0.4, 0.4, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &g_light, 8, 0, 8 );
   rkglFrameHandleCreate( &fh, 0, g_LENGTH, g_MAGNITUDE );
 }

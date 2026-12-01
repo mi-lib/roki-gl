@@ -16,7 +16,7 @@ rkglShadow shadow;
 void display(Window win)
 {
   rkglWindowActivateGLX( win );
-  rkglShadowDraw( &shadow, &cam, &light, scene );
+  rkglShadowDraw( &shadow, &cam, scene );
   rkglWindowSwapBuffersGLX( win );
   rkglFlushGLX();
 }
@@ -36,10 +36,14 @@ void init(void)
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, 0.5, 0.5, 0.5 );
   rkglCameraSetViewframe( &cam, 15, 0, 6, 0, -30, 0 );
-  rkglLightCreate( &light, 0.8, 0.8, 0.8, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &light, 0.8, 0.8, 0.8, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &light, 3, 6, 20 );
-  rkglShadowInit( &shadow, TEXWIDTH, TEXHEIGHT, 10.0, 0.2, 0 );
+  rkglShadowInit( &shadow );
+  rkglShadowSetSize( &shadow, TEXWIDTH, TEXHEIGHT );
+  rkglShadowSetRadius( &shadow, 10.0 );
+  rkglShadowSetSource( &shadow, &light );
   rkglShadowDisableAntiZFighting( &shadow );
+  rkglShadowCreate( &shadow );
 
   sphere = rkglBeginList();
     zOpticalInfoCreateSimple( &red, 0.8, 0, 0, NULL );

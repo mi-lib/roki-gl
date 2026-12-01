@@ -91,7 +91,7 @@ static int env = 0;
 static rkglCamera cam;
 static rkglLight light;
 static rkglShadow shadow;
-static void (* shadow_draw_func)(rkglShadow*,rkglCamera*,rkglLight*,void (*)(void));
+static void (* shadow_draw_func)(rkglShadow*,rkglCamera*,void (*)(void));
 
 static zxWindow win;
 static Window glwin;
@@ -453,7 +453,7 @@ void rkAnimDisplay(void)
   rkglWindowActivateGLX( glwin );
   if( opt[OPT_SHADOW].flag ){
     /* shadow-map rendering */
-    shadow_draw_func( &shadow, &cam, &light, rkAnimDraw );
+    shadow_draw_func( &shadow, &cam, rkAnimDraw );
   } else{
     /* non-shadowed rendering */
     rkglClear();
@@ -550,18 +550,23 @@ void rkAnimInit(void)
   rkglSetDefaultCamera( &cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0, 0, 0 );
+  rkglLightCreate( &light, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0, 0, 0, NULL );
   rkglLightMove( &light, atof(opt[OPT_LX].arg), atof(opt[OPT_LY].arg), atof(opt[OPT_LZ].arg) );
 
   if( opt[OPT_SHADOW].flag ){
+    rkglShadowInit( &shadow );
+    rkglShadowSetSize( &shadow, atoi(opt[OPT_SHADOW_SIZE].arg), atoi(opt[OPT_SHADOW_SIZE].arg) );
+    rkglShadowSetRadius( &shadow, atof(opt[OPT_SHADOW_AREA].arg) );
+    rkglShadowSetBlur( &shadow, atof(opt[OPT_SHADOW_BLUR].arg) );
+    rkglShadowSetSource( &shadow, &light );
 #ifdef __ROKI_GL_USE_GLEW
     if( opt[OPT_GLSL].flag ){
-      rkglShadowInitGLSL( &shadow, atoi(opt[OPT_SHADOW_SIZE].arg), atoi(opt[OPT_SHADOW_SIZE].arg), atof(opt[OPT_SHADOW_AREA].arg), 0.2, atof(opt[OPT_SHADOW_BLUR].arg) );
+      rkglShadowCreateGLSL( &shadow );
       shadow_draw_func = rkglShadowDrawGLSL;
     } else
 #endif /* __ROKI_GL_USE_GLEW */
     do{
-      rkglShadowInit( &shadow, atoi(opt[OPT_SHADOW_SIZE].arg), atoi(opt[OPT_SHADOW_SIZE].arg), atof(opt[OPT_SHADOW_AREA].arg), 0.2, atof(opt[OPT_SHADOW_BLUR].arg) );
+      rkglShadowCreate( &shadow );
       shadow_draw_func = rkglShadowDraw;
     } while(0);
   }

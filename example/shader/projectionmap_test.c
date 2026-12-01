@@ -56,7 +56,7 @@ void init(void)
   zOpticalInfo oi, oi2;
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0, NULL );
   rkglLightMove( &light, 0, 0, 12 );
   rkglLightSetAttenuationConst( &light, 1.0 );
 

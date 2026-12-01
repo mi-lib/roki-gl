@@ -230,6 +230,62 @@ void assert_light_ztk_parallel(void)
   remove( LIGHT_FILE );
 }
 
+void assert_light_name(void)
+{
+  rkglLight light;
+  rkglLightArray la1, la2;
+  int i;
+  bool result;
+
+  rkglLightInit( &light );
+  zAssert( rkglLightInit (no name), zNamePtr(&light) == NULL );
+  zNameSet( &light, "sun" );
+  rkglLightDestroy( &light );
+  zAssert( rkglLightDestroy (name freed), zNamePtr(&light) == NULL );
+
+  /* write and read */
+  zArrayInit( &la1 );
+  rkglLightArrayAlloc( &la1, 3 );
+  zNameSet( zArrayElemNC(&la1,0), "sun" );
+  rkglLightSetPosParallel( zArrayElemNC(&la1,0), 1, 2, 3 );
+  rkglLightSetPos( zArrayElemNC(&la1,1), 4, 5, 6 ); /* no name */
+  zNameSet( zArrayElemNC(&la1,2), "lamp" );
+  rkglLightSetPos( zArrayElemNC(&la1,2), 7, 8, 9 );
+  rkglLightArrayWriteZTK( &la1, LIGHT_FILE );
+  zArrayInit( &la2 );
+  rkglLightArrayReadZTK( &la2, LIGHT_FILE );
+  for( result=true, i=0; i<zArraySize(&la1); i++ )
+    if( !check_light_equal( zArrayElemNC(&la1,i), zArrayElemNC(&la2,i) ) ) result = false;
+  zAssert( rkglLightArrayWriteZTK + rkglLightArrayReadZTK (named lights),
+    zArraySize(&la2) == 3 && result &&
+    strcmp( zName(zArrayElemNC(&la2,0)), "sun" ) == 0 &&
+    zNamePtr(zArrayElemNC(&la2,1)) == NULL &&
+    strcmp( zName(zArrayElemNC(&la2,2)), "lamp" ) == 0 );
+  zAssert( rkglLightArrayFindByName,
+    rkglLightArrayFindByName( &la2, "sun" ) == zArrayElemNC(&la2,0) &&
+    rkglLightArrayFindByName( &la2, "lamp" ) == zArrayElemNC(&la2,2) &&
+    rkglLightArrayFindByName( &la2, "moon" ) == NULL &&
+    rkglLightArrayFindByName( &la2, NULL ) == NULL );
+  rkglLightArrayFree( &la1 );
+  rkglLightArrayFree( &la2 );
+
+  /* duplicate names */
+  write_file( LIGHT_FILE,
+    "[roki-gl::light]\n"
+    "name: sun\n"
+    "pos: 1, 2, 3\n"
+    "[roki-gl::light]\n"
+    "name: sun\n"
+    "pos: 4, 5, 6\n" );
+  zArrayInit( &la1 );
+  eprintf( "(a warning is expected) " );
+  zAssert( rkglLightArrayReadZTK (duplicate names),
+    rkglLightArrayReadZTK( &la1, LIGHT_FILE ) && zArraySize(&la1) == 2 &&
+    rkglLightArrayFindByName( &la1, "sun" ) == zArrayElemNC(&la1,0) );
+  rkglLightArrayFree( &la1 );
+  remove( LIGHT_FILE );
+}
+
 /* fog */
 
 void assert_fog_set(void)
@@ -309,6 +365,7 @@ int main(void)
   assert_light_set();
   assert_light_ztk();
   assert_light_ztk_parallel();
+  assert_light_name();
   assert_fog_set();
   assert_fog_ztk();
   return EXIT_SUCCESS;

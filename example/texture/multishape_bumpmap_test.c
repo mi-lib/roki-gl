@@ -15,7 +15,7 @@ static void init(void)
   rkglCameraSetViewvolumeZFovy( &cam, 1, 100, 30.0 );
   rkglSetDefaultCamera( &cam );
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &light, 20, 0, 10 );
 
   rkglTextureBumpEnable();

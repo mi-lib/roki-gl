@@ -222,8 +222,13 @@ void rk_viewResetCamera(void)
 void rk_viewResetLight(void)
 {
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0 );
-  rkglShadowInit( &shadow, 512, 512, 1.5, 0.2, 0.1 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
+  rkglShadowInit( &shadow );
+  rkglShadowSetSize( &shadow, 512, 512 );
+  rkglShadowSetRadius( &shadow, 1.5 );
+  rkglShadowSetBlur( &shadow, 0.1 );
+  rkglShadowSetSource( &shadow, &light );
+  rkglShadowCreate( &shadow );
 }
 
 void rk_viewPutLight(void)
@@ -300,7 +305,7 @@ void rk_viewDisplay(void)
   rkglWindowActivateGLX( win );
   if( opt[OPT_SHADOW].flag ){
     /* shadow-map rendering */
-    rkglShadowDraw( &shadow, &cam, &light, rk_viewDraw );
+    rkglShadowDraw( &shadow, &cam, rk_viewDraw );
   } else{
     /* non-shadowed rendering */
     rkglClear();

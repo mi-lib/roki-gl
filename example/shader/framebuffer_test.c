@@ -152,7 +152,7 @@ void init(void)
   glLineWidth( 2 );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &light, 10, 0, 20 );
 
   zOpticalInfoCreateSimple( &oi, 0.8, 0, 0, NULL );

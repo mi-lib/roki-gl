@@ -48,7 +48,7 @@ GLvoid init(GLsizei width, GLsizei height)
   rkglCameraSetViewvolumeZFovy( &cam, 2, 20, 30 );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8, 0, 0, 0 );
+  rkglLightCreate( &light, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
 }
 
 GLvoid draw(Window win)

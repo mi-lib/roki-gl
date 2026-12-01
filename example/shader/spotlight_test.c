@@ -77,19 +77,19 @@ void init(void)
   glLineWidth( 2 );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.2, 0.2, 0.2, 0.5, 0.5, 0.5, 0, 0, 0 );
+  rkglLightCreate( &light, 0.2, 0.2, 0.2, 0.5, 0.5, 0.5, 0, 0, 0, NULL );
   rkglLightMove( &light, 5, 0, 10 );
   rkglLightSetAttenuationQuad( &light, 1.0 );
 
-  rkglLightCreate( &spotlight[0], 0.3, 0.0, 0.0, 0.6, 0.0, 0.0, 0, 0, 0 );
+  rkglLightCreate( &spotlight[0], 0.3, 0.0, 0.0, 0.6, 0.0, 0.0, 0, 0, 0, NULL );
   rkglLightMove( &spotlight[0], 0, 5, 3 );
   rkglLightSetSpot( &spotlight[0], 0.0, -5.0, -3.0, 20.0, 30.0 );
 
-  rkglLightCreate( &spotlight[1], 0.0, 0.3, 0.0, 0.0, 0.6, 0.0, 0, 0, 0 );
+  rkglLightCreate( &spotlight[1], 0.0, 0.3, 0.0, 0.0, 0.6, 0.0, 0, 0, 0, NULL );
   rkglLightMove( &spotlight[1], 0, 0, 3 );
   rkglLightSetSpot( &spotlight[1], 0.0, 0.0, -3.0, 20.0, 30.0 );
 
-  rkglLightCreate( &spotlight[2], 0.0, 0.0, 0.3, 0.0, 0.0, 0.6, 0, 0, 0 );
+  rkglLightCreate( &spotlight[2], 0.0, 0.0, 0.3, 0.0, 0.0, 0.6, 0, 0, 0, NULL );
   rkglLightMove( &spotlight[2], 0,-5, 3 );
   rkglLightSetSpot( &spotlight[2], 0.0, 5.0, -3.0, 20.0, 30.0 );
 

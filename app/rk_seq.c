@@ -148,7 +148,7 @@ void rk_seqDisplay(void)
   rkglWindowActivateGLX( win );
   if( opt[OPT_SHADOW].flag ){
     /* shadow-map rendering */
-    rkglShadowDraw( &shadow, &cam, &light, rk_seqDraw );
+    rkglShadowDraw( &shadow, &cam, rk_seqDraw );
   } else{
     /* non-shadowed rendering */
     rkglClear();
@@ -194,9 +194,14 @@ void rk_seqInit(void)
   rkglSetDefaultCamera( &cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
   rkglLightMove( &light, atof(opt[OPT_LX].arg), atof(opt[OPT_LY].arg), atof(opt[OPT_LZ].arg) );
-  rkglShadowInit( &shadow, atoi(opt[OPT_SHADOW_SIZE].arg), atoi(opt[OPT_SHADOW_SIZE].arg), atof(opt[OPT_SHADOW_AREA].arg), 0.2, atof(opt[OPT_SHADOW_BLUR].arg) );
+  rkglShadowInit( &shadow );
+  rkglShadowSetSize( &shadow, atoi(opt[OPT_SHADOW_SIZE].arg), atoi(opt[OPT_SHADOW_SIZE].arg) );
+  rkglShadowSetRadius( &shadow, atof(opt[OPT_SHADOW_AREA].arg) );
+  rkglShadowSetBlur( &shadow, atof(opt[OPT_SHADOW_BLUR].arg) );
+  rkglShadowSetSource( &shadow, &light );
+  rkglShadowCreate( &shadow );
   rkglTextureEnable();
 
   rkglChainAttrInit( &attr );

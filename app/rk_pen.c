@@ -387,7 +387,7 @@ void display(void)
 
 void display_shadow(void)
 {
-  rkglShadowDraw( &shadow, &cam, &light, scene );
+  rkglShadowDraw( &shadow, &cam, scene );
   glutSwapBuffers();
 }
 
@@ -514,9 +514,13 @@ void rk_penInit(void)
   zMultiShape3D envshape;
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0 );
+  rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
   rkglLightMove( &light, atof(opt[OPT_LX].arg), atof(opt[OPT_LY].arg), atof(opt[OPT_LZ].arg) );
-  rkglShadowInit( &shadow, 1024, 1024, 2, 0.2, 0.1 );
+  rkglShadowInit( &shadow );
+  rkglShadowSetRadius( &shadow, 2 );
+  rkglShadowSetBlur( &shadow, 0.1 );
+  rkglShadowSetSource( &shadow, &light );
+  rkglShadowCreate( &shadow );
   rkglTextureEnable();
   if( opt[OPT_SMOOTH].flag ) glEnable( GL_LINE_SMOOTH );
   if( opt[OPT_FOG].flag ) glEnable( GL_FOG );

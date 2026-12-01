@@ -50,7 +50,7 @@ GLvoid init(GLsizei width, GLsizei height)
   rkglCameraLookAt( &cam, 5,-3, 3, 0, 0, 0, 0, 0, 1 );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &light, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8, 0, 0, 0 );
+  rkglLightCreate( &light, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
 }
 
 GLvoid draw(Window win)

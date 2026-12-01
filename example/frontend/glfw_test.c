@@ -38,7 +38,7 @@ void init(void)
   rkglSetDefaultCamera( &g_cam );
 
   glEnable( GL_LIGHTING );
-  rkglLightCreate( &g_light, 0.8, 0.8, 0.8, 1, 1, 1, 0, 0, 0 );
+  rkglLightCreate( &g_light, 0.8, 0.8, 0.8, 1, 1, 1, 0, 0, 0, NULL );
   rkglLightMove( &g_light, 10, 10, 10 );
 
   zVec3DCreate( &center, 0, 0, 0 );

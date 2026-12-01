@@ -1,0 +1,14 @@
+[roki-gl::light]
+name: sun
+pos: 5, -8, 20, parallel
+ambient: 0.3, 0.3, 0.3
+diffuse: 1, 1, 1
+specular: 0, 0, 0
+
+[roki-gl::shadow]
+size: 1024, 1024
+radius: 45
+center: 0, 0, 0
+darkness: 0.2
+blur: 0.001
+light: sun
