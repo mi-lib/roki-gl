@@ -1,3 +1,4 @@
+2026.12.02. Added example program mirror_cubemap_test and mirror_moving_test. [example]
 2026.12.01. Added test program cpp_envmap_test. [test]
 2026.12.01. Added C++ methods of rkglMirror. [rkgl_envmap]
 2026.12.01. Added C++ methods of rkglShadow. [rkgl_envmap]
