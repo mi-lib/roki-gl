@@ -1,3 +1,5 @@
+2026.12.04. Fixed rkAnimCellListCreate to accept a sequence from the standard input, and not to crash for an argument without suffix. [rk_anim]
+2026.12.04. Fixed rkAnimCellLoadSeq not to crash for a sequence from the standard input or a file without suffix. [rk_anim]
 2026.12.04. Modified rkAnimCellLoadSeq to check the return value of zGetBasename. [rk_anim]
 2026.12.04. Modified rk_penExportInit to check the return value of zAddSuffix. [rk_pen]
 2026.12.04. Modified the model files to remove the obsolete keys esr, exp and alpha, and to replace the other alpha with opacity. [example]

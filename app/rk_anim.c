@@ -186,6 +186,7 @@ bool rkAnimCellLoadSeq(char *seqfile)
 {
   static const char *seq_stdin = "rk_anim.input";
   rkAnimCell *cell;
+  char *suffix;
 
   zListForEach( &anim_cell_list, cell )
     if( zListIsEmpty( &cell->data.seq ) ) break;
@@ -193,13 +194,14 @@ bool rkAnimCellLoadSeq(char *seqfile)
   if( seqfile ){
     if( !zGetBasename( seqfile, cell->data.seqfilebase, RK_ANIM_BUFSIZ ) ||
         !zSeqScanFile( &cell->data.seq, seqfile ) ) return false;
+    /* a file without suffix is regarded as a joint displacement sequence as well as the standard input */
+    if( ( suffix = zGetSuffix( seqfile ) ) && strcmp( suffix, ZSEQ_SUFFIX ) != 0 )
+      cell->data.kf = rkChainSetConf;
   } else{
     if( !zSeqFScan( stdin, &cell->data.seq ) ) return false;
     strcpy( cell->data.seqfilebase, seq_stdin );
   }
   cell->data.seq_now = zListHead(&cell->data.seq);
-  if( strcmp( zGetSuffix(seqfile), ZSEQ_SUFFIX ) != 0 )
-    cell->data.kf = rkChainSetConf;
   cell->data.t_now = 0;
   return true;
 }
@@ -275,12 +277,13 @@ bool rkAnimCellListCreate(zStrList *arglist)
 {
   zStrAddrListCell *cell, *cp;
   rkglChainAttr attr;
+  char *suffix;
   bool ret = true;
 
   zListInit( &anim_cell_list );
   rkAnimCreateChainAttr( &attr );
   zListForEach( arglist, cell ){
-    if( strcmp( zGetSuffix( cell->data ), ZEDA_ZTK_SUFFIX ) == 0 ){
+    if( ( suffix = zGetSuffix( cell->data ) ) && strcmp( suffix, ZEDA_ZTK_SUFFIX ) == 0 ){
       cp = zListCellPrev(cell);
       zListPurge( arglist, cell );
       if( !rkAnimCellLoadChain( cell->data, &attr ) ) ret = false;
@@ -290,7 +293,7 @@ bool rkAnimCellListCreate(zStrList *arglist)
   }
   if( !ret ) return false;
   if( zListSize(&anim_cell_list) == 1 && zListIsEmpty(arglist) )
-    if( !rkAnimCellLoadSeq( NULL ) ) return false;
+    return rkAnimCellLoadSeq( NULL ); /* read a sequence from the standard input */
   if( zListSize(&anim_cell_list) != zListSize(arglist) ){
     ZRUNERROR( "sequence not specified" );
     return false;
