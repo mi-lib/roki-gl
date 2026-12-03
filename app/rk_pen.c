@@ -336,7 +336,7 @@ void rk_penExportInit(void)
   printf( "enter file name: " );
   if( !fgets( filename, BUFSIZ, stdin ) ) return;
   zCutNL( filename );
-  zAddSuffix( filename, ZEDA_ZTK_SUFFIX, filename, BUFSIZ );
+  if( !zAddSuffix( filename, ZEDA_ZTK_SUFFIX, filename, BUFSIZ ) ) return;
   rkChainInitWriteZTK( &chain, filename );
 }
 

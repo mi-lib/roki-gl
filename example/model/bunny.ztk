@@ -3,8 +3,6 @@ name: white
 ambient: 1.0 1.0 1.0
 diffuse: 1.0 1.0 1.0
 specular: 1.0 1.0 1.0
-alpha: 1.0
-esr: 1.0
 
 [zeo::shape]
 name: bunny

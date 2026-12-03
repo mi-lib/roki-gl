@@ -61,7 +61,7 @@ void generate_covariance_ellipsoid(zVec3DData *pointdata)
   zMat3D cov;
   zOpticalInfo oi;
 
-  zOpticalInfoCreate( &oi, 0.5, 0.5, 0.5, 0.8, 0.6, 0.3, 0, 0, 0, 0, 0, 0.6, NULL );
+  zOpticalInfoCreate( &oi, 0.5, 0.5, 0.5, 0.8, 0.6, 0.3, 0, 0, 0, 1, 0.6, NULL );
   zVec3DDataBaryCov( pointdata, &center, &cov );
   rkglMaterial( &oi );
   rkglEllipsBaryCov( &center, &cov );

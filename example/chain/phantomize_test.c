@@ -40,7 +40,7 @@ int create_phantom(double alpha)
   int display_id;
   zOpticalInfo red;
 
-  zOpticalInfoCreate( &red, 0.3, 0.3, 0.3, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, alpha, NULL );
+  zOpticalInfoCreate( &red, 0.3, 0.3, 0.3, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, alpha, NULL );
   rkglChainAlternateLinkOptic( &gc, PAINT_LINK_ID, &red, &g_light );
   display_id = rkglBeginList();
   rkglChainPhantomize( &gc, alpha, &g_light );

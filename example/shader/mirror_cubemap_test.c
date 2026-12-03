@@ -227,8 +227,8 @@ void init_floor(void)
   zVec3D pc0, pc1, pc2;
   zOpticalInfo oi, oi2;
 
-  zOpticalInfoCreate( &oi,  0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0, 100, 1.0, NULL );
-  zOpticalInfoCreate( &oi2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0, 100, 1.0, NULL );
+  zOpticalInfoCreate( &oi,  0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
+  zOpticalInfoCreate( &oi2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
   zVec3DCreate( &pc0, -FLOOR_SIZE, -FLOOR_SIZE, 0 );
   zVec3DCreate( &pc1,  FLOOR_SIZE, -FLOOR_SIZE, 0 );
   zVec3DCreate( &pc2, -FLOOR_SIZE,  FLOOR_SIZE, 0 );

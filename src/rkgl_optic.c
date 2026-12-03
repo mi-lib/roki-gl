@@ -55,7 +55,7 @@ void rkglMaterialOpticalInfo(zOpticalInfo *oi)
 {
   GLfloat color[4];
 
-  color[3] = oi->alpha; /* alpha value */
+  color[3] = oi->opacity; /* alpha value */
   /* ambient */
   zRGB2fv( &oi->ambient, color );
   glMaterialfv( GL_FRONT, GL_AMBIENT, color );
@@ -65,8 +65,8 @@ void rkglMaterialOpticalInfo(zOpticalInfo *oi)
   /* specular */
   zRGB2fv( &oi->specular, color );
   glMaterialfv( GL_FRONT, GL_SPECULAR, color );
-  /* shininess */
-  color[0] = oi->shininess;
+  /* shininess converted from roughness, which has to be within [0,128] in OpenGL */
+  color[0] = zMin( zOpticalInfoShininess( oi ), 128 );
   glMaterialfv( GL_FRONT, GL_SHININESS, color );
 }
 

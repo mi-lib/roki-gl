@@ -152,8 +152,8 @@ void init_floor(void)
   zVec3D pc0, pc1, pc2, point, norm;
   zOpticalInfo oi, oi2;
 
-  zOpticalInfoCreate( &oi,  0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0, 100, 1.0, NULL );
-  zOpticalInfoCreate( &oi2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0, 100, 1.0, NULL );
+  zOpticalInfoCreate( &oi,  0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
+  zOpticalInfoCreate( &oi2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
   zVec3DCreate( &pc0, -FLOOR_SIZE, -FLOOR_SIZE, 0 );
   zVec3DCreate( &pc1,  FLOOR_SIZE, -FLOOR_SIZE, 0 );
   zVec3DCreate( &pc2, -FLOOR_SIZE,  FLOOR_SIZE, 0 );
@@ -181,7 +181,7 @@ void init_wall_mirror(void)
   double a;
   int i;
 
-  zOpticalInfoCreate( &oi, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 1.0, 1.0, 1.0, 0, 100, 1.0, NULL );
+  zOpticalInfoCreate( &oi, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
   wall_mirror_id = rkglBeginList();
   rkglMaterial( &oi );
   glBegin( GL_TRIANGLE_FAN );

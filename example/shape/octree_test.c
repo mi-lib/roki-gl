@@ -80,7 +80,7 @@ void generate_lists(zVec3DOctree *octree)
   glPointSize( 1.0 );
   rkglOctreePoints( octree );
   glEndList();
-  zOpticalInfoCreate( &oi, 0.5, 0.5, 0.5, 0.0, 1.0, 1.0, 0, 0, 0, 0, 0, 0.5, NULL );
+  zOpticalInfoCreate( &oi, 0.5, 0.5, 0.5, 0.0, 1.0, 1.0, 0, 0, 0, 1, 0.5, NULL );
   pc_octree_id = rkglBeginList();
   rkglMaterial( &oi );
   rkglOctree( octree );

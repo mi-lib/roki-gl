@@ -191,8 +191,8 @@ bool rkAnimCellLoadSeq(char *seqfile)
     if( zListIsEmpty( &cell->data.seq ) ) break;
   if( cell == zListRoot(&anim_cell_list) ) return false;
   if( seqfile ){
-    if( !zSeqScanFile( &cell->data.seq, seqfile ) ) return false;
-    zGetBasename( seqfile, cell->data.seqfilebase, RK_ANIM_BUFSIZ );
+    if( !zGetBasename( seqfile, cell->data.seqfilebase, RK_ANIM_BUFSIZ ) ||
+        !zSeqScanFile( &cell->data.seq, seqfile ) ) return false;
   } else{
     if( !zSeqFScan( stdin, &cell->data.seq ) ) return false;
     strcpy( cell->data.seqfilebase, seq_stdin );

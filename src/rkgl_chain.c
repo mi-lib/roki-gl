@@ -206,7 +206,7 @@ static void _rkglChainPhantomizeLink(rkglChain *gc, int id, double alpha, rkglLi
   zListForEach( rkLinkShapeList(link), sp ){
     zOpticalInfoCopy( gc->linkinfo[id]._optic_alt ?
       gc->linkinfo[id]._optic_alt : zShape3DOptic(zShape3DListCellShape(sp)), &oi );
-    oi.alpha = alpha;
+    zOpticalInfoSetOpacity( &oi, alpha );
     rkglShape( zShape3DListCellShape(sp), &oi, RKGL_FACE, light );
   }
   glPopMatrix();

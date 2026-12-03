@@ -68,23 +68,23 @@ void init(void)
   rkglTerraPoint( terra, &rgb1, &rgb2 );
   glEndList();
   /* normal vectors */
-  zOpticalInfoCreate( &oi1, 0, 0, 0, 0.6, 0.4, 0, 0, 0, 0, 0, 0, 0.8, NULL );
+  zOpticalInfoCreate( &oi1, 0, 0, 0, 0.6, 0.4, 0, 0, 0, 0, 1, 0.8, NULL );
   terra_id[1] = rkglBeginList();
   rkglTerraNorm( terra, &oi1 );
   glEndList();
   /* height variance */
   terra_id[2] = rkglBeginList();
-  zOpticalInfoCreate( &oi1, 0, 0, 0, 0, 0.8, 0, 0, 0, 0, 0, 0, 0.6, NULL );
+  zOpticalInfoCreate( &oi1, 0, 0, 0, 0, 0.8, 0, 0, 0, 0, 1, 0.6, NULL );
   rkglTerraVar( terra, &oi1 );
   glEndList();
   /* mesh */
-  zOpticalInfoCreate( &oi1, 0, 0, 0, 0, 0.4, 0, 0, 0, 0, 0, 0, 1, NULL );
-  zOpticalInfoCreate( &oi2, 0, 0, 0, 0.7, 0.7, 0, 0, 0, 0, 0, 0, 1, NULL );
+  zOpticalInfoCreate( &oi1, 0, 0, 0, 0, 0.4, 0, 0, 0, 0, 1, 1, NULL );
+  zOpticalInfoCreate( &oi2, 0, 0, 0, 0.7, 0.7, 0, 0, 0, 0, 1, 1, NULL );
   terra_id[3] = rkglBeginList();
   rkglTerraMesh( terra, &oi1, &oi2 );
   glEndList();
   /* patch */
-  zOpticalInfoCreate( &oi1, 0, 0, 0, 0.4, 0.8, 0, 0, 0, 0, 0, 0, 0.8, NULL );
+  zOpticalInfoCreate( &oi1, 0, 0, 0, 0.4, 0.8, 0, 0, 0, 0, 1, 0.8, NULL );
   terra_id[4] = rkglBeginList();
   rkglTerraPatch( terra, &oi1 );
   glEndList();
