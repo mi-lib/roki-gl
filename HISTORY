@@ -11,7 +11,6 @@
 2026.12.04. Abolished rkglMirrorInitGLSL and rkglMirrorDeleteGLSL. [rkgl_envmap]
 2026.12.04. Added rkglMirrorInit, rkglMirrorCreate, rkglMirrorDestroy and rkglMirrorSetOpticalInfo, and a macro RKGL_MIRROR_TEXTURE_SIZE. [rkgl_envmap]
 2026.12.04. Changed the member reflectivity of rkglMirror to zRGB, redefined the member roughness as that of zOpticalInfo, and modified rkglMirrorSetReflectivity to take RGB values. [rkgl_envmap]
-
 2026.12.04. Fixed rkAnimCellListCreate to accept a sequence from the standard input, and not to crash for an argument without suffix. [rk_anim]
 2026.12.04. Fixed rkAnimCellLoadSeq not to crash for a sequence from the standard input or a file without suffix. [rk_anim]
 2026.12.04. Modified rkAnimCellLoadSeq to check the return value of zGetBasename. [rk_anim]
