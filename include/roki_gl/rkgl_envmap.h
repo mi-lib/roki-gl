@@ -287,6 +287,9 @@ inline void rkglShadow::drawGLSL(rkglCamera *cam, void (* scene)(void)){ rkglSha
 #endif /* __ROKI_GL_USE_GLEW */
 #endif /* __cplusplus */
 
+/*! \brief default size of the texture of a planar mirror. */
+#define RKGL_MIRROR_TEXTURE_SIZE 1024
+
 /*! \struct rkglMirror
  * \brief parameters for planar mirror reflection.
  */
@@ -295,8 +298,8 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglMirror ){
   int height;            /* texture height */
   zVec3D norm;           /* normal vector of the mirror plane */
   double offset;         /* offset of the mirror plane (norm^T x = offset) */
-  double reflectivity;   /* reflectivity at the normal incidence */
-  double roughness;      /* spread of reflected images per distance from the mirror plane */
+  zRGB reflectivity;     /* reflectivity at the normal incidence */
+  double roughness;      /* roughness of the surface (0 for a perfect mirror, 1 for a fully rough one) */
   /*! @cond */
   GLuint texid;          /* texture name of reflected image */
   GLuint depthid;        /* texture name of depth of reflected image */
@@ -307,40 +310,45 @@ ZDEF_STRUCT( __ROKI_GL_CLASS_EXPORT, rkglMirror ){
   bool _active;          /* whether the camera is on the reflective side */
   /*! @endcond */
 #ifdef __cplusplus
-  void setReflectivity(double r);
-  void setRoughness(double r);
-#ifdef __ROKI_GL_USE_GLEW
-  GLuint initGLSL(int width, int height, double reflectivity, double roughness);
+  rkglMirror();
+  ~rkglMirror();
+  rkglMirror *init();
+  zRGB *setReflectivity(float red, float green, float blue);
+  double setRoughness(double roughness);
+  rkglMirror *setOpticalInfo(const zOpticalInfo *oi);
   void setPlane(const zVec3D *point, const zVec3D *norm);
+#ifdef __ROKI_GL_USE_GLEW
+  bool create(int width=0, int height=0);
+  void destroy();
   void reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void));
   void putGLSL(void (* surface)(void));
   void drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void));
-  void deleteGLSL();
 #endif /* __ROKI_GL_USE_GLEW */
 #endif /* __cplusplus */
 };
 
 __BEGIN_DECLS
 
-#define rkglMirrorSetReflectivity(m,r) ( (m)->reflectivity = (r) )
-#define rkglMirrorSetRoughness(m,r)    ( (m)->roughness = (r) )
-
-#ifdef __ROKI_GL_USE_GLEW
-/* planar mirror with GLSL */
-/*! \brief initialize a planar mirror.
+/*! \brief set optical properties of a mirror.
  *
- * rkglMirrorInitGLSL() initializes a planar mirror \a mirror. It allocates a texture for reflected
- * images with the size \a width x \a height and creates a shader program.
- * \a reflectivity is the reflectivity at the normal incidence (0.04-0.05 for polished stones, tiles
- * and resins, and close to 1 for a perfect mirror).
- * \a roughness is the spread of reflected images per distance from the mirror plane; an object
- * close to the plane is reflected sharply, and a distant one blurrily. Zero means a perfect mirror.
- * The mirror plane is set to the xy-plane facing to the z-axis. It can be changed by
- * rkglMirrorSetPlane().
+ * rkglMirrorSetReflectivity() sets the reflectivity at the normal incidence of a mirror \a m for
+ * \a r, \a g and \a b (0.04-0.05 for polished stones, tiles and resins, and close to 1 for a perfect
+ * mirror).
+ * rkglMirrorSetRoughness() sets the roughness of the surface of \a m for \a r, which is limited
+ * within [0,1]. Zero means a perfect mirror. An object close to the mirror plane is reflected
+ * sharply, and a distant one blurrily.
+ * They are defined in the same way with those of zOpticalInfo.
+ *
+ * rkglMirrorSetOpticalInfo() sets the reflectivity and the roughness of \a mirror for those of a
+ * set of optical parameters \a oi.
  * \return
- * rkglMirrorInitGLSL() returns the identifier of the shader program, or zero if it fails.
+ * rkglMirrorSetReflectivity() returns a pointer to the set reflectivity.
+ * rkglMirrorSetRoughness() returns the set roughness.
+ * rkglMirrorSetOpticalInfo() returns a pointer \a mirror.
  */
-__ROKI_GL_EXPORT GLuint rkglMirrorInitGLSL(rkglMirror *mirror, int width, int height, double reflectivity, double roughness);
+#define rkglMirrorSetReflectivity(m,r,g,b) zRGBSet( &(m)->reflectivity, r, g, b )
+#define rkglMirrorSetRoughness(m,r)        ( (m)->roughness = zLimit( r, 0, 1 ) )
+__ROKI_GL_EXPORT rkglMirror *rkglMirrorSetOpticalInfo(rkglMirror *mirror, const zOpticalInfo *oi);
 
 /*! \brief set the plane of a mirror.
  *
@@ -348,6 +356,34 @@ __ROKI_GL_EXPORT GLuint rkglMirrorInitGLSL(rkglMirror *mirror, int width, int he
  * the normal vector \a norm. The reflective side is the one to which \a norm directs.
  */
 __ROKI_GL_EXPORT void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point, const zVec3D *norm);
+
+/*! \brief initialize a planar mirror.
+ *
+ * rkglMirrorInit() initializes a planar mirror \a mirror. The size of the texture of reflected images
+ * is set for RKGL_MIRROR_TEXTURE_SIZE x RKGL_MIRROR_TEXTURE_SIZE. The reflectivity and the roughness
+ * are set for zero. The mirror plane is set for the xy-plane facing to the z-axis.
+ * \return
+ * rkglMirrorInit() returns a pointer \a mirror.
+ */
+__ROKI_GL_EXPORT rkglMirror *rkglMirrorInit(rkglMirror *mirror);
+
+#ifdef __ROKI_GL_USE_GLEW
+/* planar mirror with GLSL */
+/*! \brief create and destroy a planar mirror.
+ *
+ * rkglMirrorCreate() initializes a planar mirror \a mirror by rkglMirrorInit(), and creates a texture
+ * of reflected images with the size \a width x \a height, a framebuffer and a shader program.
+ * If \a width or \a height is not positive, RKGL_MIRROR_TEXTURE_SIZE is applied to it.
+ * Optical properties and the plane of \a mirror have to be set after it is created.
+ * A mirror already created has to be destroyed by rkglMirrorDestroy() before it is created again.
+ *
+ * rkglMirrorDestroy() deletes the textures, the framebuffer and the shader program of \a mirror.
+ * \return
+ * rkglMirrorCreate() returns the false value if the framebuffer is not available or the shader
+ * program is not created. Otherwise, the true value is returned.
+ */
+__ROKI_GL_EXPORT bool rkglMirrorCreate(rkglMirror *mirror, int width, int height);
+__ROKI_GL_EXPORT void rkglMirrorDestroy(rkglMirror *mirror);
 
 /*! \brief draw a scene with planar mirrors.
  *
@@ -371,23 +407,24 @@ __ROKI_GL_EXPORT void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point
 __ROKI_GL_EXPORT void rkglMirrorReflectGLSL(rkglMirror *mirror, rkglCamera *cam, rkglLight *light, void (* scene)(void));
 __ROKI_GL_EXPORT void rkglMirrorPutGLSL(rkglMirror *mirror, void (* surface)(void));
 __ROKI_GL_EXPORT void rkglMirrorDrawGLSL(rkglMirror *mirror, rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void));
-
-/*! \brief delete textures, a framebuffer and a shader program of a mirror. */
-__ROKI_GL_EXPORT void rkglMirrorDeleteGLSL(rkglMirror *mirror);
 #endif /* __ROKI_GL_USE_GLEW */
 
 __END_DECLS
 
 #ifdef __cplusplus
-inline void rkglMirror::setReflectivity(double r){ rkglMirrorSetReflectivity( this, r ); }
-inline void rkglMirror::setRoughness(double r){ rkglMirrorSetRoughness( this, r ); }
-#ifdef __ROKI_GL_USE_GLEW
-inline GLuint rkglMirror::initGLSL(int width, int height, double reflectivity, double roughness){ return rkglMirrorInitGLSL( this, width, height, reflectivity, roughness ); }
+inline rkglMirror::rkglMirror(){ rkglMirrorInit( this ); }
+inline rkglMirror::~rkglMirror(){}
+inline rkglMirror *rkglMirror::init(){ return rkglMirrorInit( this ); }
+inline zRGB *rkglMirror::setReflectivity(float red, float green, float blue){ return rkglMirrorSetReflectivity( this, red, green, blue ); }
+inline double rkglMirror::setRoughness(double roughness){ return rkglMirrorSetRoughness( this, roughness ); }
+inline rkglMirror *rkglMirror::setOpticalInfo(const zOpticalInfo *oi){ return rkglMirrorSetOpticalInfo( this, oi ); }
 inline void rkglMirror::setPlane(const zVec3D *point, const zVec3D *norm){ rkglMirrorSetPlane( this, point, norm ); }
+#ifdef __ROKI_GL_USE_GLEW
+inline bool rkglMirror::create(int width, int height){ return rkglMirrorCreate( this, width, height ); }
+inline void rkglMirror::destroy(){ rkglMirrorDestroy( this ); }
 inline void rkglMirror::reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void)){ rkglMirrorReflectGLSL( this, cam, light, scene ); }
 inline void rkglMirror::putGLSL(void (* surface)(void)){ rkglMirrorPutGLSL( this, surface ); }
 inline void rkglMirror::drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void)){ rkglMirrorDrawGLSL( this, cam, light, scene, surface ); }
-inline void rkglMirror::deleteGLSL(){ rkglMirrorDeleteGLSL( this ); }
 #endif /* __ROKI_GL_USE_GLEW */
 #endif /* __cplusplus */
 

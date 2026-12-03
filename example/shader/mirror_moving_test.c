@@ -28,7 +28,7 @@ struct{
   double roughness;
 } mirror_mode[] = {
   { "mirror", 0.9, 0.0 },
-  { "tarnished mirror", 0.6, 0.05 },
+  { "tarnished mirror", 0.6, 0.1 },
 };
 int mode = 0;
 
@@ -107,7 +107,7 @@ void init_mirror(void)
   rkglBox( &box, RKGL_FACE );
   glEndList();
 
-  rkglMirrorInitGLSL( &mirror, 1024, 1024, 0, 0 );
+  if( !rkglMirrorCreate( &mirror, 0, 0 ) ) exit( EXIT_FAILURE );
   move_mirror();
   update_mirror_plane();
 }
@@ -190,9 +190,9 @@ void display(void)
 
 void set_mode(void)
 {
-  rkglMirrorSetReflectivity( &mirror, mirror_mode[mode].reflectivity );
+  rkglMirrorSetReflectivity( &mirror, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity );
   rkglMirrorSetRoughness( &mirror, mirror_mode[mode].roughness );
-  eprintf( "%s (reflectivity=%g, roughness=%g)\n", mirror_mode[mode].name, mirror.reflectivity, mirror.roughness );
+  eprintf( "%s (reflectivity=%g, roughness=%g)\n", mirror_mode[mode].name, mirror.reflectivity.r, mirror.roughness );
 }
 
 void keyboard(unsigned char key, int x, int y)
@@ -206,7 +206,7 @@ void keyboard(unsigned char key, int x, int y)
     paused = !paused;
     break;
   case 'q': case 'Q': case '\033':
-    rkglMirrorDeleteGLSL( &mirror );
+    rkglMirrorDestroy( &mirror );
     zPH3DDestroy( &mirror_ph );
     exit( EXIT_SUCCESS );
   default: ;

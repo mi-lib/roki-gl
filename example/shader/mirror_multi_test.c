@@ -15,8 +15,8 @@ struct{
   double roughness;
 } floor_mode[] = {
   { "perfect mirror", 1.0, 0.0 },
-  { "polished tile", 0.05, 0.02 },
-  { "glossy tile", 0.05, 0.15 },
+  { "polished tile", 0.05, 0.1 },
+  { "glossy tile", 0.05, 0.2 },
 };
 int mode = 1;
 
@@ -110,9 +110,9 @@ void display(void)
 
 void set_mode(void)
 {
-  rkglMirrorSetReflectivity( &floor_mirror, floor_mode[mode].reflectivity );
+  rkglMirrorSetReflectivity( &floor_mirror, floor_mode[mode].reflectivity, floor_mode[mode].reflectivity, floor_mode[mode].reflectivity );
   rkglMirrorSetRoughness( &floor_mirror, floor_mode[mode].roughness );
-  eprintf( "floor: %s (reflectivity=%g, roughness=%g)\n", floor_mode[mode].name, floor_mirror.reflectivity, floor_mirror.roughness );
+  eprintf( "floor: %s (reflectivity=%g, roughness=%g)\n", floor_mode[mode].name, floor_mirror.reflectivity.r, floor_mirror.roughness );
 }
 
 void keyboard(unsigned char key, int x, int y)
@@ -127,7 +127,7 @@ void keyboard(unsigned char key, int x, int y)
     eprintf( "floor roughness=%g\n", floor_mirror.roughness );
     break;
   case '-':
-    rkglMirrorSetRoughness( &floor_mirror, zMax( floor_mirror.roughness - 0.01, 0 ) );
+    rkglMirrorSetRoughness( &floor_mirror, floor_mirror.roughness - 0.01 );
     eprintf( "floor roughness=%g\n", floor_mirror.roughness );
     break;
   case 'p': /* switch the light source between point and parallel ones */
@@ -138,8 +138,8 @@ void keyboard(unsigned char key, int x, int y)
     eprintf( "%s light\n", light.pos[3] == 0 ? "parallel" : "point" );
     break;
   case 'q': case 'Q': case '\033':
-    rkglMirrorDeleteGLSL( &floor_mirror );
-    rkglMirrorDeleteGLSL( &wall_mirror );
+    rkglMirrorDestroy( &floor_mirror );
+    rkglMirrorDestroy( &wall_mirror );
     exit( EXIT_SUCCESS );
   default: ;
   }
@@ -161,7 +161,7 @@ void init_floor(void)
   rkglCheckerBoard( &pc0, &pc1, &pc2, 10, 10, &oi, &oi2 );
   glEndList();
 
-  rkglMirrorInitGLSL( &floor_mirror, 1024, 1024, 0, 0 );
+  if( !rkglMirrorCreate( &floor_mirror, 0, 0 ) ) exit( EXIT_FAILURE );
   /* the mirror plane has to contain the surface */
   zVec3DCreate( &point, 0, 0, 0 );
   zVec3DCreate( &norm, 0, 0, 1 );
@@ -181,7 +181,8 @@ void init_wall_mirror(void)
   double a;
   int i;
 
-  zOpticalInfoCreate( &oi, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
+  zOpticalInfoCreate( &oi, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 1.0, 1.0, 1.0, 0, 1.0, NULL );
+  zOpticalInfoSetReflectivity( &oi, 0.9, 0.9, 0.9 );
   wall_mirror_id = rkglBeginList();
   rkglMaterial( &oi );
   glBegin( GL_TRIANGLE_FAN );
@@ -194,7 +195,8 @@ void init_wall_mirror(void)
   glEnd();
   glEndList();
 
-  rkglMirrorInitGLSL( &wall_mirror, 1024, 1024, 0.9, 0 );
+  if( !rkglMirrorCreate( &wall_mirror, 0, 0 ) ) exit( EXIT_FAILURE );
+  rkglMirrorSetOpticalInfo( &wall_mirror, &oi );
   zVec3DCreate( &point, WALL_X, 0, WALL_MIRROR_Z );
   zVec3DCreate( &norm, 1, 0, 0 );
   rkglMirrorSetPlane( &wall_mirror, &point, &norm );

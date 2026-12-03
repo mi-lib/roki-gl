@@ -526,22 +526,60 @@ void rkglShadowDrawGLSL(rkglShadow *shadow, rkglCamera *cam, void (* scene)(void
   /* draw image with shadow */
   _rkglShadowPutGLSL( shadow, cam, scene );
 }
+#endif /* __ROKI_GL_USE_GLEW */
 
-/* planar mirror reflection using GLSL */
+/* planar mirror reflection */
 
-GLuint rkglMirrorInitGLSL(rkglMirror *mirror, int width, int height, double reflectivity, double roughness)
+/* initialize a planar mirror. */
+rkglMirror *rkglMirrorInit(rkglMirror *mirror)
 {
-  mirror->width = width;
-  mirror->height = height;
+  mirror->width = mirror->height = RKGL_MIRROR_TEXTURE_SIZE;
   zVec3DCopy( ZVEC3DZ, &mirror->norm );
   mirror->offset = 0;
-  rkglMirrorSetReflectivity( mirror, reflectivity );
-  rkglMirrorSetRoughness( mirror, roughness );
+  rkglMirrorSetReflectivity( mirror, 0, 0, 0 );
+  rkglMirrorSetRoughness( mirror, 0 );
+  mirror->texid = 0;
+  mirror->depthid = 0;
+  mirror->fb = 0;
+  mirror->shader_program = 0;
+  mirror->_active = false;
+  return mirror;
+}
 
+/* set the reflectivity and the roughness of a mirror for those of optical parameters. */
+rkglMirror *rkglMirrorSetOpticalInfo(rkglMirror *mirror, const zOpticalInfo *oi)
+{
+  zRGBCopy( &oi->reflectivity, &mirror->reflectivity );
+  rkglMirrorSetRoughness( mirror, oi->roughness );
+  return mirror;
+}
+
+/* set the plane of a mirror. */
+void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point, const zVec3D *norm)
+{
+  if( zVec3DNormalize( norm, 0, &mirror->norm ) == 0 ){
+    ZRUNWARN( "invalid normal vector of a mirror plane" );
+    zVec3DCopy( ZVEC3DZ, &mirror->norm );
+  }
+  mirror->offset = zVec3DInnerProd( &mirror->norm, point );
+}
+
+#ifdef __ROKI_GL_USE_GLEW
+/* planar mirror reflection using GLSL */
+
+/* create a planar mirror. */
+bool rkglMirrorCreate(rkglMirror *mirror, int width, int height)
+{
+  GLint fb_prev;
+  bool ret = true;
+
+  rkglMirrorInit( mirror );
+  if( width > 0 ) mirror->width = width;
+  if( height > 0 ) mirror->height = height;
   /* texture of reflected image, which is mipmapped for blurring */
   glGenTextures( 1, &mirror->texid );
   glBindTexture( GL_TEXTURE_2D, mirror->texid );
-  glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
+  glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, mirror->width, mirror->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
@@ -550,32 +588,50 @@ GLuint rkglMirrorInitGLSL(rkglMirror *mirror, int width, int height, double refl
   /* texture of depth of reflected image */
   glGenTextures( 1, &mirror->depthid );
   glBindTexture( GL_TEXTURE_2D, mirror->depthid );
-  glTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0 );
+  glTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, mirror->width, mirror->height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0 );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE );
   glBindTexture( GL_TEXTURE_2D, 0 );
-
+  /* framebuffer */
+  glGetIntegerv( GL_FRAMEBUFFER_BINDING_EXT, &fb_prev );
   glGenFramebuffersEXT( 1, &mirror->fb );
   glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, mirror->fb );
   glFramebufferTexture2DEXT( GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_2D, mirror->texid, 0 );
   glFramebufferTexture2DEXT( GL_FRAMEBUFFER_EXT, GL_DEPTH_ATTACHMENT_EXT, GL_TEXTURE_2D, mirror->depthid, 0 );
-  if( glCheckFramebufferStatusEXT( GL_FRAMEBUFFER_EXT ) != GL_FRAMEBUFFER_COMPLETE_EXT )
+  if( glCheckFramebufferStatusEXT( GL_FRAMEBUFFER_EXT ) != GL_FRAMEBUFFER_COMPLETE_EXT ){
     ZRUNWARN( "the current framebuffer status is unsupported" );
-  glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, 0 );
-
-  return ( mirror->shader_program = rkglShaderCreateMirror() );
+    ret = false;
+  }
+  glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, fb_prev );
+  /* shader program */
+  if( ( mirror->shader_program = rkglShaderCreateMirror() ) == 0 ) ret = false;
+  return ret;
 }
 
-void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point, const zVec3D *norm)
+/* destroy a planar mirror. */
+void rkglMirrorDestroy(rkglMirror *mirror)
 {
-  if( zVec3DNormalize( norm, 0, &mirror->norm ) == 0 ){
-    ZRUNWARN( "invalid normal vector of a mirror plane" );
-    zVec3DCopy( ZVEC3DZ, &mirror->norm );
-  }
-  mirror->offset = zVec3DInnerProd( &mirror->norm, point );
+  if( mirror->fb != 0 ) glDeleteFramebuffersEXT( 1, &mirror->fb );
+  if( mirror->texid != 0 ) glDeleteTextures( 1, &mirror->texid );
+  if( mirror->depthid != 0 ) glDeleteTextures( 1, &mirror->depthid );
+  if( mirror->shader_program != 0 ) glDeleteProgram( mirror->shader_program );
+  mirror->texid = 0;
+  mirror->depthid = 0;
+  mirror->fb = 0;
+  mirror->shader_program = 0;
+}
+
+/* spread of reflected images per distance from the mirror plane for a roughness r.
+ * the deviation of microfacet slopes is alpha/sqrt(2) with alpha = r^2 (the Beckmann distribution),
+ * so that the reflected direction deviates by sqrt(2) alpha. the reflected image is blurred by a
+ * uniform disk, whose radial deviation is 1/sqrt(2) of its radius, in the shader. the angle of the
+ * radius is a half of the spread, which leads the spread 4 alpha. */
+static double _rkglMirrorSpread(double roughness)
+{
+  return 4 * roughness * roughness;
 }
 
 /* mirror plane in the eye frame, where the reflective side is positive. */
@@ -673,8 +729,8 @@ void rkglMirrorPutGLSL(rkglMirror *mirror, void (* surface)(void))
   rkglTextureBindUnit( 0, mirror->texid );
   rkglShaderSetMirrorSampler( mirror->shader_program, 0 );
   rkglShaderSetMirrorDepthSampler( mirror->shader_program, 1 );
-  rkglShaderSetMirrorReflectivity( mirror->shader_program, mirror->reflectivity );
-  rkglShaderSetMirrorRoughness( mirror->shader_program, mirror->roughness );
+  rkglShaderSetMirrorReflectivity( mirror->shader_program, &mirror->reflectivity );
+  rkglShaderSetMirrorSpread( mirror->shader_program, _rkglMirrorSpread( mirror->roughness ) );
   glUniformMatrix4fv( glGetUniformLocation( mirror->shader_program, "mirror_proj_inv" ), 1, GL_FALSE, mirror->_projinv );
   glUniform4fv( glGetUniformLocation( mirror->shader_program, "mirror_plane" ), 1, mirror->_plane );
   glUniform2f( glGetUniformLocation( mirror->shader_program, "mirror_size" ), mirror->width, mirror->height );
@@ -695,14 +751,6 @@ void rkglMirrorDrawGLSL(rkglMirror *mirror, rkglCamera *cam, rkglLight *light, v
   scene();
   /* draw mirror surface */
   rkglMirrorPutGLSL( mirror, surface );
-}
-
-void rkglMirrorDeleteGLSL(rkglMirror *mirror)
-{
-  glDeleteFramebuffersEXT( 1, &mirror->fb );
-  glDeleteTextures( 1, &mirror->texid );
-  glDeleteTextures( 1, &mirror->depthid );
-  glDeleteProgram( mirror->shader_program );
 }
 
 #endif /* __ROKI_GL_USE_GLEW */

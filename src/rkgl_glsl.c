@@ -139,6 +139,13 @@ void rkglShaderSetUniform1f(GLuint shader, const char *varname, float val)
   glUniform1f( var, val );
 }
 
+void rkglShaderSetUniform3f(GLuint shader, const char *varname, float val1, float val2, float val3)
+{
+  GLint var;
+  var = glGetUniformLocation( shader, varname );
+  glUniform3f( var, val1, val2, val3 );
+}
+
 static void _rkglShaderSetUniformMat(GLuint shader, const char *varname, GLuint matid, GLboolean transpose)
 {
   GLfloat m[16];

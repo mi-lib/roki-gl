@@ -38,6 +38,46 @@ void assert_cubemap(void)
     cubemap.size == 256 && cubemap.texid == 0 && cubemap.fb == 0 && cubemap.rb == 0 );
 }
 
+void assert_mirror(void)
+{
+  rkglMirror mirror;
+  zOpticalInfo oi;
+  zVec3D point, norm;
+
+  memset( &mirror, 0xff, sizeof(rkglMirror) );
+  rkglMirrorInit( &mirror );
+  zAssert( rkglMirrorInit,
+    mirror.width == RKGL_MIRROR_TEXTURE_SIZE && mirror.height == RKGL_MIRROR_TEXTURE_SIZE &&
+    zVec3DEqual( &mirror.norm, ZVEC3DZ ) && mirror.offset == 0 &&
+    zRGBIsZero( &mirror.reflectivity ) && mirror.roughness == 0 &&
+    mirror.texid == 0 && mirror.depthid == 0 && mirror.fb == 0 && mirror.shader_program == 0 );
+
+  rkglMirrorSetReflectivity( &mirror, 0.1, 0.2, 0.3 );
+  rkglMirrorSetRoughness( &mirror, 0.4 );
+  zAssert( rkglMirrorSetReflectivity + rkglMirrorSetRoughness,
+    mirror.reflectivity.r == 0.1f && mirror.reflectivity.g == 0.2f && mirror.reflectivity.b == 0.3f &&
+    mirror.roughness == 0.4 );
+  rkglMirrorSetRoughness( &mirror, 1.5 );
+  zAssert( rkglMirrorSetRoughness (upper limit), mirror.roughness == 1 );
+  rkglMirrorSetRoughness( &mirror, -0.5 );
+  zAssert( rkglMirrorSetRoughness (lower limit), mirror.roughness == 0 );
+
+  zOpticalInfoInit( &oi );
+  zOpticalInfoSetReflectivity( &oi, 0.9, 0.8, 0.7 );
+  zOpticalInfoSetRoughness( &oi, 0.25 );
+  rkglMirrorSetOpticalInfo( &mirror, &oi );
+  zAssert( rkglMirrorSetOpticalInfo,
+    mirror.reflectivity.r == 0.9f && mirror.reflectivity.g == 0.8f && mirror.reflectivity.b == 0.7f &&
+    mirror.roughness == 0.25 );
+
+  zVec3DCreate( &point, 1, 2, 3 );
+  zVec3DCreate( &norm, 0, 3, 4 );
+  rkglMirrorSetPlane( &mirror, &point, &norm );
+  zAssert( rkglMirrorSetPlane,
+    zIsTiny( mirror.norm.c.x ) && zIsTol( mirror.norm.c.y - 0.6, 1.0e-12 ) && zIsTol( mirror.norm.c.z - 0.8, 1.0e-12 ) &&
+    zIsTol( mirror.offset - 3.6, 1.0e-12 ) );
+}
+
 void assert_shadow_set(void)
 {
   rkglShadow shadow;
@@ -136,6 +176,7 @@ void assert_shadow_ztk(void)
 int main(void)
 {
   assert_cubemap();
+  assert_mirror();
   assert_shadow_set();
   assert_shadow_ztk();
   return EXIT_SUCCESS;

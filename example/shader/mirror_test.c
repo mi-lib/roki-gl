@@ -5,7 +5,8 @@ rkglLight light;
 
 /* polished floor */
 rkglMirror mirror;
-int floor_id;
+zOpticalInfo floor_oi[2]; /* materials of the checkerboard */
+int floor_id = -1;
 
 #define MIRROR_MODE_NUM 3
 struct{
@@ -14,8 +15,8 @@ struct{
   double roughness;
 } mirror_mode[] = {
   { "perfect mirror", 1.0, 0.0 },
-  { "polished tile", 0.05, 0.02 },
-  { "glossy tile", 0.05, 0.15 },
+  { "polished tile", 0.05, 0.1 },
+  { "glossy tile", 0.05, 0.2 },
 };
 int mode = 1;
 
@@ -83,11 +84,39 @@ void display(void)
   theta += zDeg2Rad(0.5);
 }
 
+/* floor: checkerboard on the xy-plane */
+#define FLOOR_SIZE 10.0
+void create_floor(void)
+{
+  zVec3D pc0, pc1, pc2;
+
+  if( floor_id >= 0 ) glDeleteLists( floor_id, 1 );
+  zVec3DCreate( &pc0, -FLOOR_SIZE, -FLOOR_SIZE, 0 );
+  zVec3DCreate( &pc1,  FLOOR_SIZE, -FLOOR_SIZE, 0 );
+  zVec3DCreate( &pc2, -FLOOR_SIZE,  FLOOR_SIZE, 0 );
+  floor_id = rkglBeginList();
+  rkglCheckerBoard( &pc0, &pc1, &pc2, 10, 10, &floor_oi[0], &floor_oi[1] );
+  glEndList();
+}
+
+/* set the reflectivity and the roughness of the floor, and apply them to the mirror */
+void set_floor_optic(double reflectivity, double roughness)
+{
+  int i;
+
+  for( i=0; i<2; i++ ){
+    zOpticalInfoSetReflectivity( &floor_oi[i], reflectivity, reflectivity, reflectivity );
+    zOpticalInfoSetRoughness( &floor_oi[i], roughness );
+  }
+  create_floor(); /* the specular reflection depends on the roughness */
+  rkglMirrorSetOpticalInfo( &mirror, &floor_oi[0] );
+  eprintf( "reflectivity=%g, roughness=%g\n", mirror.reflectivity.r, mirror.roughness );
+}
+
 void set_mode(void)
 {
-  rkglMirrorSetReflectivity( &mirror, mirror_mode[mode].reflectivity );
-  rkglMirrorSetRoughness( &mirror, mirror_mode[mode].roughness );
-  eprintf( "%s (reflectivity=%g, roughness=%g)\n", mirror_mode[mode].name, mirror.reflectivity, mirror.roughness );
+  eprintf( "%s: ", mirror_mode[mode].name );
+  set_floor_optic( mirror_mode[mode].reflectivity, mirror_mode[mode].roughness );
 }
 
 void keyboard(unsigned char key, int x, int y)
@@ -98,12 +127,10 @@ void keyboard(unsigned char key, int x, int y)
     set_mode();
     break;
   case '+':
-    rkglMirrorSetRoughness( &mirror, mirror.roughness + 0.01 );
-    eprintf( "roughness=%g\n", mirror.roughness );
+    set_floor_optic( floor_oi[0].reflectivity.r, floor_oi[0].roughness + 0.01 );
     break;
   case '-':
-    rkglMirrorSetRoughness( &mirror, zMax( mirror.roughness - 0.01, 0 ) );
-    eprintf( "roughness=%g\n", mirror.roughness );
+    set_floor_optic( floor_oi[0].reflectivity.r, floor_oi[0].roughness - 0.01 );
     break;
   case 'p': /* switch the light source between point and parallel ones */
     if( light.pos[3] == 0 )
@@ -113,29 +140,19 @@ void keyboard(unsigned char key, int x, int y)
     eprintf( "%s light\n", light.pos[3] == 0 ? "parallel" : "point" );
     break;
   case 'q': case 'Q': case '\033':
-    rkglMirrorDeleteGLSL( &mirror );
+    rkglMirrorDestroy( &mirror );
     exit( EXIT_SUCCESS );
   default: ;
   }
 }
 
-/* floor: checkerboard on the xy-plane */
-#define FLOOR_SIZE 10.0
 void init_floor(void)
 {
-  zVec3D pc0, pc1, pc2, point, norm;
-  zOpticalInfo oi, oi2;
+  zVec3D point, norm;
 
-  zOpticalInfoCreate( &oi,  0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
-  zOpticalInfoCreate( &oi2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0.3, 1.0, NULL );
-  zVec3DCreate( &pc0, -FLOOR_SIZE, -FLOOR_SIZE, 0 );
-  zVec3DCreate( &pc1,  FLOOR_SIZE, -FLOOR_SIZE, 0 );
-  zVec3DCreate( &pc2, -FLOOR_SIZE,  FLOOR_SIZE, 0 );
-  floor_id = rkglBeginList();
-  rkglCheckerBoard( &pc0, &pc1, &pc2, 10, 10, &oi, &oi2 );
-  glEndList();
-
-  rkglMirrorInitGLSL( &mirror, 1024, 1024, 0, 0 );
+  zOpticalInfoCreate( &floor_oi[0], 0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 0, 1.0, NULL );
+  zOpticalInfoCreate( &floor_oi[1], 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 0, 1.0, NULL );
+  if( !rkglMirrorCreate( &mirror, 0, 0 ) ) exit( EXIT_FAILURE );
   /* the mirror plane has to contain the surface */
   zVec3DCreate( &point, 0, 0, 0 );
   zVec3DCreate( &norm, 0, 0, 1 );

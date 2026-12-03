@@ -30,15 +30,15 @@ uniform sampler2D mirror_depth_sampler;\
 uniform mat4 mirror_proj_inv;\
 uniform vec4 mirror_plane;\
 uniform vec2 mirror_size;\
-uniform float reflectivity;\
-uniform float roughness;\
+uniform vec3 reflectivity;\
+uniform float spread;\
 const int mirror_tap_num = 16;\
 vec4 mirror_color(vec2 uv)\
 {\
-  if( roughness <= 0.0 ) return texture2D( mirror_sampler, uv );\
+  if( spread <= 0.0 ) return texture2D( mirror_sampler, uv );\
   vec4 p = mirror_proj_inv * vec4( vec3( uv, texture2D( mirror_depth_sampler, uv ).r ) * 2.0 - 1.0, 1.0 );\
   p.xyz /= p.w;\
-  vec2 r = roughness * abs( dot( mirror_plane, vec4( p.xyz, 1.0 ) ) ) * 0.5\
+  vec2 r = spread * abs( dot( mirror_plane, vec4( p.xyz, 1.0 ) ) ) * 0.5\
          * vec2( gl_ProjectionMatrix[0][0], gl_ProjectionMatrix[1][1] ) / max( -p.z, 1.0e-3 );\
   float rl = length( r );\
   if( rl > 0.1 ){ r *= 0.1 / rl; rl = 0.1; }\
@@ -68,7 +68,7 @@ void main(void)\
   float ref_shininess = pow( max( dot( n, hv ), 0.0 ), gl_FrontMaterial.shininess );\
   if( cos_norm_lv <= 0.0 ) ref_shininess = 0.0;\
   vec4 specular = gl_FrontLightProduct[0].specular * ref_shininess;\
-  float fresnel = reflectivity + ( 1.0 - reflectivity ) * pow( 1.0 - max( dot( n, view ), 0.0 ), 5.0 );\
+  vec3 fresnel = reflectivity + ( 1.0 - reflectivity ) * pow( 1.0 - max( dot( n, view ), 0.0 ), 5.0 );\
   vec4 color_reflect = mirror_color( 0.5 * proj.xy / proj.w + 0.5 );\
   gl_FragColor.rgb = mix( ( ambient.rgb + diffuse.rgb ) * attenuation, color_reflect.rgb, fresnel ) + specular.rgb * attenuation;\
   gl_FragColor.a = 1.0;\
@@ -76,8 +76,8 @@ void main(void)\
 
 #define rkglShaderSetMirrorSampler(s,i)      rkglShaderSetUniform1i( s, "mirror_sampler", i )
 #define rkglShaderSetMirrorDepthSampler(s,i) rkglShaderSetUniform1i( s, "mirror_depth_sampler", i )
-#define rkglShaderSetMirrorReflectivity(s,r) rkglShaderSetUniform1f( s, "reflectivity", r )
-#define rkglShaderSetMirrorRoughness(s,r)    rkglShaderSetUniform1f( s, "roughness", r )
+#define rkglShaderSetMirrorReflectivity(s,c) rkglShaderSetUniform3f( s, "reflectivity", (c)->r, (c)->g, (c)->b )
+#define rkglShaderSetMirrorSpread(s,r)       rkglShaderSetUniform1f( s, "spread", r )
 
 #define rkglShaderCreateMirror() rkglShaderCreate( RKGL_SHADER_VERT_MIRROR, RKGL_SHADER_FRAG_MIRROR )
 

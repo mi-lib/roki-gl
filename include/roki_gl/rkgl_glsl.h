@@ -17,6 +17,7 @@ __ROKI_GL_EXPORT GLuint rkglShaderCreate(const char *vssource, const char *fssou
 
 __ROKI_GL_EXPORT void rkglShaderSetUniform1i(GLuint shader, const char *varname, int val);
 __ROKI_GL_EXPORT void rkglShaderSetUniform1f(GLuint shader, const char *varname, float val);
+__ROKI_GL_EXPORT void rkglShaderSetUniform3f(GLuint shader, const char *varname, float val1, float val2, float val3);
 
 __ROKI_GL_EXPORT void rkglShaderSetUniformMat(GLuint shader, const char *varname, GLuint matid);
 __ROKI_GL_EXPORT void rkglShaderSetUniformMatT(GLuint shader, const char *varname, GLuint matid);

@@ -54,11 +54,22 @@ void assert_shadow()
 void assert_mirror()
 {
   rkglMirror mirror;
+  zOpticalInfo oi;
 
-  mirror.setReflectivity( 0.5 );
+  zAssert( rkglMirror::rkglMirror,
+    mirror.width == RKGL_MIRROR_TEXTURE_SIZE && mirror.height == RKGL_MIRROR_TEXTURE_SIZE &&
+    mirror.roughness == 0 && mirror.texid == 0 && mirror.fb == 0 && mirror.shader_program == 0 );
+  mirror.setReflectivity( 0.5, 0.25, 0.125 );
   mirror.setRoughness( 0.1 );
-  zAssert( rkglMirror::setReflectivity, mirror.reflectivity == 0.5 );
+  zAssert( rkglMirror::setReflectivity,
+    mirror.reflectivity.r == 0.5 && mirror.reflectivity.g == 0.25 && mirror.reflectivity.b == 0.125 );
   zAssert( rkglMirror::setRoughness, mirror.roughness == 0.1 );
+  oi.setReflectivity( 0.9, 0.9, 0.9 );
+  oi.setRoughness( 0.3 );
+  mirror.setOpticalInfo( &oi );
+  zAssert( rkglMirror::setOpticalInfo, mirror.reflectivity.r == 0.9f && mirror.roughness == 0.3 );
+  mirror.init();
+  zAssert( rkglMirror::init, mirror.roughness == 0 && mirror.reflectivity.r == 0 );
 }
 
 int main(void)
