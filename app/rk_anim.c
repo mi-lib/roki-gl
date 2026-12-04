@@ -29,6 +29,7 @@ enum{
   OPT_RESIZE,
   OPT_NOTIMESTAMP,
   OPT_GLSL,
+  OPT_NOMIRROR,
   OPT_HELP,
   OPT_INVALID
 };
@@ -70,6 +71,7 @@ zOption opt[] = {
   { "resize", NULL, NULL, "enable to resize within the parent window", NULL, false },
   { "notimestamp", NULL, NULL, "no timestanp for capture", NULL, false },
   { "glsl", NULL, NULL, "use GLSL", NULL, false },
+  { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
   { "help", NULL, NULL, "show this message", NULL, false },
   { NULL, NULL, NULL, NULL, NULL, false },
 };
@@ -111,7 +113,10 @@ ZEDA_DEF_LIST_CLASS( rkAnimCellList, rkAnimCell, rkAnimSet );
 
 static rkAnimCellList anim_cell_list;
 
-rkglChain g_env;
+/* environment, which is kept while planar mirrors made from it are in use */
+static rkChain chain_env;
+static rkglChain g_env;
+static zMultiShape3D ms_env;
 
 int rkAnimChangeDir(char *pathname, char *dirname, char *filename, char *cwd, size_t size)
 {
@@ -459,10 +464,16 @@ void rkAnimDisplay(void)
     shadow_draw_func( &shadow, &cam, rkAnimDraw );
   } else{
     /* non-shadowed rendering */
+#ifdef __ROKI_GL_USE_GLEW
+    rkglMirrorArrayReflectGLSL( &cam, &light, rkAnimDraw );
+#endif /* __ROKI_GL_USE_GLEW */
     rkglClear();
     rkglLightPut( &light );
     rkglCameraPut( &cam );
     rkAnimDraw();
+#ifdef __ROKI_GL_USE_GLEW
+    rkglMirrorArrayPutGLSL();
+#endif /* __ROKI_GL_USE_GLEW */
   }
   rkglWindowSwapBuffersGLX( glwin );
   rkglFlushGLX();
@@ -482,8 +493,6 @@ void rkAnimRedisplay(void)
 void rkAnimLoadEnv(void)
 {
   rkglChainAttr attr;
-  rkChain chain_env;
-  zMultiShape3D ms_env;
 
   rkglChainAttrInit( &attr );
   if( opt[OPT_DRAW_NONFACE].flag )   attr.disptype &= ~RKGL_FACE;
@@ -497,11 +506,9 @@ void rkAnimLoadEnv(void)
     env = rkglBeginList();
     rkglChainDraw( &g_env );
     glEndList();
-    rkChainDestroy( &chain_env );
   } else
   if( rkAnimReadMultiShapeFile( &ms_env, opt[OPT_ENVFILE].arg ) ){
     env = rkglEntryMultiShape( &ms_env, attr.disptype, &light );
-    zMultiShape3DDestroy( &ms_env );
   } else{
     ZOPENERROR( opt[OPT_ENVFILE].arg );
     exit( 1 );
@@ -574,6 +581,11 @@ void rkAnimInit(void)
     } while(0);
   }
   rkglTextureEnable();
+#ifdef __ROKI_GL_USE_GLEW
+  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
+    rkglMirrorArrayCreate( 0, 0, 0 );
+#endif /* __ROKI_GL_USE_GLEW */
 
   if( opt[OPT_ENVFILE].flag ) rkAnimLoadEnv();
   if( opt[OPT_SMOOTH].flag ) glEnable( GL_LINE_SMOOTH );
@@ -603,6 +615,14 @@ bool rkAnimCommandArgs(int argc, char *argv[])
 void rkAnimExit(void)
 {
   rkAnimCellListDestroy();
+  if( g_env.chain ){
+    rkglChainUnload( &g_env );
+    rkChainDestroy( &chain_env );
+  }
+  zMultiShape3DDestroy( &ms_env );
+#ifdef __ROKI_GL_USE_GLEW
+  rkglMirrorArrayDestroy();
+#endif /* __ROKI_GL_USE_GLEW */
   rkglWindowCloseGLX( glwin );
   rkglWindowDestroyGLX( glwin );
   zxWindowDestroy( &win );

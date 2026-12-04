@@ -1,3 +1,6 @@
+2026.12.04. Removed a redundant call of rkglInitGLEW from rk_view. [app]
+2026.12.04. Modified rk_view, rk_pen, and rk_anim to draw planar mirrors. [app]
+2026.12.04. Fixed rk_view to return to the original directory after reading a point cloud file. [app]
 2026.12.04. Added example mirror_multishape_test with model file mirror_multishape.ztk, which includes planar mirrors in multiple shapes fixed in the world frame. [example]
 2026.12.04. Modified rkglEntryMultiShape to register reflective planar polyhedra as mirrors to the array of mirrors. [rkgl_shape]
 2026.12.04. Modified rkglMultiShape not to draw the faces of the shapes registered as mirrors. [rkgl_shape]

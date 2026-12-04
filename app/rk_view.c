@@ -15,7 +15,7 @@ enum{
   OPT_WIREFRAME,
   OPT_BG,
   OPT_LX, OPT_LY, OPT_LZ,
-  OPT_SMOOTH, OPT_SHADOW,
+  OPT_SMOOTH, OPT_SHADOW, OPT_NOMIRROR,
   OPT_PCD_NORMAL,
   OPT_CAPTURE,
   OPT_HELP,
@@ -40,6 +40,7 @@ zOption opt[] = {
   { "lz", NULL, "<value>", "light position in z axis", (char *)"3", false },
   { "smooth", NULL, NULL, "enable antialias", NULL, false },
   { "shadow", NULL, NULL, "enable shadow", NULL, false },
+  { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
   { "normal", NULL, "<radius of vicinity>", "enable normal vector estimation (only available for pointcloud)", (char *)"0.003", false },
   { "xwd", NULL, "<suf>", "output image format suffix", (char *)"png", false },
   { "help", NULL, NULL, "show this message", NULL, false },
@@ -54,6 +55,10 @@ rkglCamera cam;
 rkglLight light;
 rkglShadow shadow;
 int model = -1;
+
+/* shapes, which are kept while planar mirrors made from them are in use */
+zMultiShape3D *models = NULL;
+int model_num = 0;
 
 /* view volume */
 zSphere3D boundingsphere;
@@ -128,14 +133,21 @@ void rk_viewReadModel(zStrAddrList *modellist)
   zVec3DData pointdata, normaldata, pointdata_all;
   const char *sfx;
   double scale;
-  zMultiShape3D ms;
+  zMultiShape3D *ms;
   ubyte disptype;
   char dirname[BUFSIZ], filename[BUFSIZ], cwd[BUFSIZ];
-  int i;
+  int *list, i;
 
   zListInit( &pointlist_all );
-  model = rkglBeginList();
+  /* a display list is made for each file, since planar mirrors have to be registered out of display lists */
+  if( !( models = zAlloc( zMultiShape3D, zListSize(modellist) ) ) ||
+      !( list = zAlloc( int, zListSize(modellist) ) ) ){
+    ZALLOCERROR();
+    exit( EXIT_FAILURE );
+  }
   zListForEach( modellist, cp ){
+    ms = &models[model_num];
+    zMultiShape3DInit( ms );
     if( !( sfx = zGetSuffix( cp->data ) ) ) sfx = "ztk";
     rk_viewChangeDir( cp->data, dirname, filename, cwd, BUFSIZ );
     if( strcmp( sfx, "pcd" ) == 0 ){
@@ -143,6 +155,8 @@ void rk_viewReadModel(zStrAddrList *modellist)
         ZOPENERROR( cp->data );
         rk_viewUsage();
       }
+      rk_viewReturnDir( cwd );
+      list[model_num++] = rkglBeginList();
       rkglRGBByStr( "white" ); /* for point cloud */
       glPointSize( 1.0 );
       rkglPointCloud( &pointdata );
@@ -153,6 +167,7 @@ void rk_viewReadModel(zStrAddrList *modellist)
         rkglPointCloudNormal( &pointdata, &normaldata, 0.01 );
         zVec3DDataDestroy( &normaldata );
       }
+      glEndList();
       if( opt[OPT_AUTO].flag )
         zVec3DListAppendArray( &pointlist_all, pointdata.data.array );
       else
@@ -160,32 +175,42 @@ void rk_viewReadModel(zStrAddrList *modellist)
       continue;
     }
     if( strcmp( sfx, "ztk" ) == 0 ){
-      if( !zMultiShape3DReadZTK( &ms, filename ) ){
+      if( !zMultiShape3DReadZTK( ms, filename ) ){
         ZOPENERROR( cp->data );
         rk_viewUsage();
       }
     } else
-      rk_viewReadPH( &ms, filename, sfx );
+      rk_viewReadPH( ms, filename, sfx );
     rk_viewReturnDir( cwd );
 
     if( opt[OPT_SCALE].flag ){
       scale = atof( opt[OPT_SCALE].arg );
-      for( i=0; i<zMultiShape3DShapeNum(&ms); i++ )
-        zPH3DScaleDRC( zShape3DPH(zMultiShape3DShape(&ms,i)), scale );
+      for( i=0; i<zMultiShape3DShapeNum(ms); i++ )
+        zPH3DScaleDRC( zShape3DPH(zMultiShape3DShape(ms,i)), scale );
     }
     disptype = opt[OPT_NONFACE].flag ? 0 : RKGL_FACE;
+#ifdef __ROKI_GL_USE_GLEW
+    if( disptype & RKGL_FACE ) rkglMirrorArrayAddMultiShape( NULL, ms );
+#endif /* __ROKI_GL_USE_GLEW */
+    list[model_num++] = rkglBeginList();
     if( opt[OPT_WIREFRAME].flag ){
       disptype |= RKGL_WIREFRAME;
       rkglRGBByStr( opt[OPT_WIREFRAME].arg );
     }
-    rkglMultiShape( &ms, disptype, &light );
+    rkglMultiShape( ms, disptype, &light );
+    glEndList();
     if( opt[OPT_AUTO].flag ){
-      zMultiShape3DVertData( &ms, &pointdata );
+      zMultiShape3DVertData( ms, &pointdata );
       zListSpliceAndMoveZ( &pointlist_all, pointdata.data.list );
     }
-    zMultiShape3DDestroy( &ms );
   }
+  model = rkglBeginList();
+  for( i=0; i<model_num; i++ )
+    if( list[i] >= 0 ) glCallList( list[i] );
   glEndList();
+  for( i=0; i<model_num; i++ )
+    if( list[i] < 0 ) model = -1;
+  zFree( list );
   if( opt[OPT_AUTO].flag ){
     zVec3DDataAssignList( &pointdata_all, &pointlist_all );
     if( !zVec3DDataBoundingBall( &pointdata_all, &boundingsphere, NULL ) ) exit( EXIT_FAILURE );
@@ -280,6 +305,11 @@ bool rk_viewCommandArgs(int argc, char *argv[])
   zPH3DEchoOn();
   rk_viewInit();
   rk_viewResetLight();
+#ifdef __ROKI_GL_USE_GLEW
+  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
+    rkglMirrorArrayCreate( 0, 0, 0 );
+#endif /* __ROKI_GL_USE_GLEW */
   rk_viewReadModel( &modellist );
   rk_viewPutLight();
   rk_viewResetCamera();
@@ -289,6 +319,14 @@ bool rk_viewCommandArgs(int argc, char *argv[])
 
 void rk_viewExit(void)
 {
+  int i;
+
+#ifdef __ROKI_GL_USE_GLEW
+  rkglMirrorArrayDestroy();
+#endif /* __ROKI_GL_USE_GLEW */
+  for( i=0; i<model_num; i++ )
+    zMultiShape3DDestroy( &models[i] );
+  zFree( models );
   rkglWindowCloseGLX( win );
   rkglExitGLX();
 }
@@ -308,10 +346,16 @@ void rk_viewDisplay(void)
     rkglShadowDraw( &shadow, &cam, rk_viewDraw );
   } else{
     /* non-shadowed rendering */
+#ifdef __ROKI_GL_USE_GLEW
+    rkglMirrorArrayReflectGLSL( &cam, &light, rk_viewDraw );
+#endif /* __ROKI_GL_USE_GLEW */
     rkglClear();
     rkglCameraPut( &cam );
     rkglLightPut( &light );
     rk_viewDraw();
+#ifdef __ROKI_GL_USE_GLEW
+    rkglMirrorArrayPutGLSL();
+#endif /* __ROKI_GL_USE_GLEW */
   }
   rkglWindowSwapBuffersGLX( win );
   rkglFlushGLX();
@@ -392,7 +436,6 @@ void rk_viewLoop(void)
   /* initial draw */
   rk_viewReshape();
   rk_viewDisplay();
-  rkglInitGLEW();
   while( rk_viewEvent() == 0 ){
     if( count++ > RK_VIEW_LOOP_SKIP ){
       rk_viewDisplay();

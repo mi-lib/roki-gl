@@ -24,7 +24,7 @@ enum{
   OPT_DRAW_ELLIPS,
   OPT_BG,
   OPT_LX, OPT_LY, OPT_LZ,
-  OPT_SMOOTH, OPT_FOG, OPT_SHADOW,
+  OPT_SMOOTH, OPT_FOG, OPT_SHADOW, OPT_NOMIRROR,
   OPT_HELP,
   OPT_INVALID
 };
@@ -60,12 +60,14 @@ zOption opt[] = {
   { "smooth", NULL, NULL, "enable antialias", NULL, false },
   { "fog", NULL, NULL, "enable fog", NULL, false },
   { "shadow", NULL, NULL, "enable shadow", NULL, false },
+  { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
   { "help", NULL, NULL, "show this message", NULL, false },
   { NULL, NULL, NULL, NULL, NULL, false },
 };
 
 rkChain chain;
 rkglChain gr;
+zMultiShape3D envshape; /* kept while planar mirrors made from it are in use */
 int env;
 
 rkglCamera cam;
@@ -378,10 +380,16 @@ void scene(void)
 
 void display(void)
 {
+#ifdef __ROKI_GL_USE_GLEW
+  rkglMirrorArrayReflectGLSL( &cam, &light, scene );
+#endif /* __ROKI_GL_USE_GLEW */
   rkglClear();
   rkglCameraPut( &cam );
   rkglLightPut( &light );
   scene();
+#ifdef __ROKI_GL_USE_GLEW
+  rkglMirrorArrayPutGLSL();
+#endif /* __ROKI_GL_USE_GLEW */
   glutSwapBuffers();
 }
 
@@ -511,7 +519,6 @@ void rk_penInitCamera(void)
 void rk_penInit(void)
 {
   rkglChainAttr attr;
-  zMultiShape3D envshape;
 
   glEnable( GL_LIGHTING );
   rkglLightCreate( &light, 0.5, 0.5, 0.5, 0.8, 0.8, 0.8, 0, 0, 0, NULL );
@@ -525,6 +532,11 @@ void rk_penInit(void)
   if( opt[OPT_SMOOTH].flag ) glEnable( GL_LINE_SMOOTH );
   if( opt[OPT_FOG].flag ) glEnable( GL_FOG );
 
+#ifdef __ROKI_GL_USE_GLEW
+  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
+    rkglMirrorArrayCreate( 0, 0, 0 );
+#endif /* __ROKI_GL_USE_GLEW */
   rk_penInitDrawingAttr( &attr );
   if( !rk_penReadChainFile( &chain, opt[OPT_MODELFILE].arg ) ||
       !rkglChainLoad( &gr, &chain, &attr, &light ) )
@@ -537,9 +549,7 @@ void rk_penInit(void)
     }
     if( attr.disptype & RKGL_STICK || attr.disptype & RKGL_ELLIPS )
       attr.disptype = RKGL_FACE;
-    env = rkglEntryMultiShape( &envshape, attr.disptype, &light );
-    zMultiShape3DDestroy( &envshape );
-    if( env < 0 ) exit( 1 );
+    if( ( env = rkglEntryMultiShape( &envshape, attr.disptype, &light ) ) < 0 ) exit( 1 );
   }
   if( opt[OPT_INITFILE].flag &&
       !rkChainInitReadZTK( &chain, opt[OPT_INITFILE].arg ) )
