@@ -1,3 +1,8 @@
+2026.12.04. Modified fresnel_test to give the reflectivity, the transmission and the index of refraction of the sphere and the box by zOpticalInfo. [example]
+2026.12.04. Added rkglShaderSetFresnelOpticalInfo. [rkgl_glsl_fresnel]
+2026.12.04. Replaced rkglShaderSetFresnelTransparency and rkglShaderSetFresnelRefractionIndex with rkglShaderSetFresnelTransmission and rkglShaderSetFresnelIOR, respectively. [rkgl_glsl_fresnel]
+2026.12.04. Modified rkglShaderSetFresnelReflectivity to take zRGB. [rkgl_glsl_fresnel]
+2026.12.04. Changed the uniform variables of the fresnel shader to vec3 reflectivity, float transmission and float ior, and fixed the Fresnel term not to exceed one on back faces. [rkgl_glsl_fresnel]
 2026.12.04. Added a test of rkglMirror to envmap_test and cpp_envmap_test. [test]
 2026.12.04. Modified mirror_test to set the reflectivity and the roughness of the mirror by zOpticalInfo of the floor, and mirror_multi_test and mirror_moving_test to use rkglMirrorCreate and rkglMirrorDestroy. [example]
 2026.12.04. Abolished initGLSL and deleteGLSL. [rkgl_envmap]

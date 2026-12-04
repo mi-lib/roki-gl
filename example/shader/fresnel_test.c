@@ -16,6 +16,7 @@ GLuint shader_program1;
 
 zSphere3D sphere;
 zBox3D box;
+zOpticalInfo glass_oi; /* material of the sphere and the box */
 
 void draw(void)
 {
@@ -32,9 +33,7 @@ void display(void)
   glPushMatrix();
   rkglClear();
   glUseProgram( shader_program1 );
-  rkglShaderSetFresnelTransparency( shader_program1, 0.8 );
-  rkglShaderSetFresnelReflectivity( shader_program1, 0.3 );
-  rkglShaderSetFresnelRefractionIndex( shader_program1, 1.03 );
+  rkglShaderSetFresnelOpticalInfo( shader_program1, &glass_oi );
   rkglShaderSetViewMatTranspose( shader_program1 );
   glActiveTexture( GL_TEXTURE0 );
   rkglCubeMapBind( &cubemap );
@@ -154,16 +153,19 @@ void init(void)
   rkglSphere( &sphere, RKGL_FACE );
   glEndList();
 
-  zOpticalInfoCreateSimple( &oi, 0.0, 0.0, 1.0, NULL );
+  zOpticalInfoCreateSimple( &glass_oi, 0.0, 0.0, 1.0, NULL );
+  zOpticalInfoSetReflectivity( &glass_oi, 0.3, 0.3, 0.3 );
+  zOpticalInfoSetTransmission( &glass_oi, 0.8 );
+  zOpticalInfoSetIOR( &glass_oi, 1.03 );
   zVec3DCreate( &c, 0, 0, 3 );
   zSphere3DCreate( &sphere, &c, 2.5, 16 );
   sphere_id = rkglBeginList();
-  rkglMaterialOpticalInfo( &oi );
+  rkglMaterialOpticalInfo( &glass_oi );
   rkglSphere( &sphere, RKGL_FACE );
   glEndList();
   zBox3DCreateAlign( &box, &c, 4.0, 4.0, 4.0 );
   box_id = rkglBeginList();
-  rkglMaterialOpticalInfo( &oi );
+  rkglMaterialOpticalInfo( &glass_oi );
   rkglBox( &box, RKGL_FACE );
   glEndList();
 
