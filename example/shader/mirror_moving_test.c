@@ -1,7 +1,7 @@
 /* a planar mirror moving in a scene.
- * the mirror is a planar polyhedron attached to a moving frame. its plane is computed from
- * the polyhedron in the local frame once, and is transformed to the world frame every time
- * the frame moves.
+ * the mirror is a reflective planar polyhedron attached to a moving frame, which is registered
+ * in the array of mirrors. its plane is computed from the polyhedron in the local frame once,
+ * and is transformed to the world frame every time the reflected image is drawn.
  */
 #include <roki_gl/roki_glut.h>
 
@@ -9,11 +9,10 @@ rkglCamera cam;
 rkglLight light;
 
 /* moving mirror */
-rkglMirror mirror;
-zPH3D mirror_ph;
-zVec3D mirror_point_local, mirror_norm_local;
+zShape3D mirror_shape;
+zOpticalInfo mirror_oi;
 zFrame3D mirror_frame;
-int mirror_id, mirror_back_id;
+int mirror_back_id;
 
 /* other objects */
 int floor_id, sphere_id, box_id, cyl_id;
@@ -32,39 +31,6 @@ struct{
 };
 int mode = 0;
 
-/* plane of a planar polyhedron, which faces toward the normal vector of the first face */
-#define PLANE_TOL ( 1.0e-6 )
-bool ph_plane(zPH3D *ph, zVec3D *point, zVec3D *norm)
-{
-  zVec3D d;
-  int i;
-
-  if( zPH3DFaceNum(ph) == 0 ){
-    ZRUNWARN( "no face in a polyhedron" );
-    return false;
-  }
-  zVec3DCopy( zTri3DNorm(zPH3DFace(ph,0)), norm );
-  zVec3DCopy( zTri3DVert(zPH3DFace(ph,0),0), point );
-  for( i=0; i<zPH3DVertNum(ph); i++ ){
-    zVec3DSub( zPH3DVert(ph,i), point, &d );
-    if( !zIsTol( zVec3DInnerProd( &d, norm ), PLANE_TOL ) ){
-      ZRUNWARN( "a polyhedron is not planar" );
-      return false;
-    }
-  }
-  return true;
-}
-
-/* update the mirror plane in the world frame */
-void update_mirror_plane(void)
-{
-  zVec3D point, norm;
-
-  zXform3D( &mirror_frame, &mirror_point_local, &point );
-  zMulMat3DVec3D( zFrame3DAtt(&mirror_frame), &mirror_norm_local, &norm );
-  rkglMirrorSetPlane( &mirror, &point, &norm );
-}
-
 /* motion of the mirror: swing about the vertical axis and nod */
 void move_mirror(void)
 {
@@ -74,29 +40,26 @@ void move_mirror(void)
 
 void init_mirror(void)
 {
-  zVec3D v[4], c;
+  zPH3D *ph;
+  zVec3D c;
   zBox3D box;
   zOpticalInfo oi;
 
   /* a rectangular plate on the yz-plane facing toward the x-axis */
-  zVec3DCreate( &v[0], 0,-1.5,-1.25 );
-  zVec3DCreate( &v[1], 0, 1.5,-1.25 );
-  zVec3DCreate( &v[2], 0, 1.5, 1.25 );
-  zVec3DCreate( &v[3], 0,-1.5, 1.25 );
-  if( !zPH3DAlloc( &mirror_ph, 4, 2 ) ) exit( EXIT_FAILURE );
-  zVec3DCopy( &v[0], zPH3DVert(&mirror_ph,0) );
-  zVec3DCopy( &v[1], zPH3DVert(&mirror_ph,1) );
-  zVec3DCopy( &v[2], zPH3DVert(&mirror_ph,2) );
-  zVec3DCopy( &v[3], zPH3DVert(&mirror_ph,3) );
-  zTri3DCreate( zPH3DFace(&mirror_ph,0), zPH3DVert(&mirror_ph,0), zPH3DVert(&mirror_ph,1), zPH3DVert(&mirror_ph,2) );
-  zTri3DCreate( zPH3DFace(&mirror_ph,1), zPH3DVert(&mirror_ph,0), zPH3DVert(&mirror_ph,2), zPH3DVert(&mirror_ph,3) );
-  if( !ph_plane( &mirror_ph, &mirror_point_local, &mirror_norm_local ) ) exit( EXIT_FAILURE );
-
-  zOpticalInfoCreateSimple( &oi, 0.7, 0.7, 0.7, NULL );
-  mirror_id = rkglBeginList();
-  rkglMaterial( &oi );
-  rkglPH( &mirror_ph, RKGL_FACE );
-  glEndList();
+  zShape3DInit( &mirror_shape );
+  if( !zShape3DQueryAssign( &mirror_shape, "polyhedron" ) ||
+      !zPH3DAlloc( ( ph = zShape3DPH(&mirror_shape) ), 4, 2 ) ) exit( EXIT_FAILURE );
+  zVec3DCreate( zPH3DVert(ph,0), 0,-1.5,-1.25 );
+  zVec3DCreate( zPH3DVert(ph,1), 0, 1.5,-1.25 );
+  zVec3DCreate( zPH3DVert(ph,2), 0, 1.5, 1.25 );
+  zVec3DCreate( zPH3DVert(ph,3), 0,-1.5, 1.25 );
+  zTri3DCreate( zPH3DFace(ph,0), zPH3DVert(ph,0), zPH3DVert(ph,1), zPH3DVert(ph,2) );
+  zTri3DCreate( zPH3DFace(ph,1), zPH3DVert(ph,0), zPH3DVert(ph,2), zPH3DVert(ph,3) );
+  /* the reflectivity makes the plate a mirror */
+  zOpticalInfoCreateSimple( &mirror_oi, 0.7, 0.7, 0.7, NULL );
+  zOpticalInfoSetReflectivity( &mirror_oi, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity );
+  zOpticalInfoSetRoughness( &mirror_oi, mirror_mode[mode].roughness );
+  zShape3DSetOptic( &mirror_shape, &mirror_oi );
 
   /* back board behind the plate, which is a part of the scene */
   zVec3DCreate( &c, -0.04, 0, 0 );
@@ -107,9 +70,9 @@ void init_mirror(void)
   rkglBox( &box, RKGL_FACE );
   glEndList();
 
-  if( !rkglMirrorCreate( &mirror, 0, 0 ) ) exit( EXIT_FAILURE );
   move_mirror();
-  update_mirror_plane();
+  if( !rkglMirrorArrayCreate( 1, 0, 0 ) ||
+      !rkglMirrorArrayAdd( &mirror_frame, &mirror_shape ) ) exit( EXIT_FAILURE );
 }
 
 void init_objects(void)
@@ -155,7 +118,7 @@ void init_objects(void)
   glEndList();
 }
 
-/* everything except the mirror surface */
+/* everything except the mirror surface, which is drawn by the array of mirrors */
 void scene(void)
 {
   glCallList( floor_id );
@@ -168,31 +131,27 @@ void scene(void)
   glPopMatrix();
 }
 
-/* surface of the mirror */
-void surface(void)
-{
-  glPushMatrix();
-  rkglXform( &mirror_frame );
-  glCallList( mirror_id );
-  glPopMatrix();
-}
-
 void display(void)
 {
   if( !paused ){
     theta += zDeg2Rad(0.5);
     move_mirror();
-    update_mirror_plane();
   }
-  rkglMirrorDrawGLSL( &mirror, &cam, &light, scene, surface );
+  rkglMirrorArrayReflectGLSL( &cam, &light, scene );
+  rkglClear();
+  rkglCameraPut( &cam );
+  rkglLightPut( &light );
+  scene();
+  rkglMirrorArrayPutGLSL();
   glutSwapBuffers();
 }
 
 void set_mode(void)
 {
-  rkglMirrorSetReflectivity( &mirror, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity );
-  rkglMirrorSetRoughness( &mirror, mirror_mode[mode].roughness );
-  eprintf( "%s (reflectivity=%g, roughness=%g)\n", mirror_mode[mode].name, mirror.reflectivity.r, mirror.roughness );
+  zOpticalInfoSetReflectivity( &mirror_oi, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity, mirror_mode[mode].reflectivity );
+  zOpticalInfoSetRoughness( &mirror_oi, mirror_mode[mode].roughness );
+  rkglMirrorSetOpticalInfo( rkglMirrorArrayFindShape( &mirror_shape ), &mirror_oi );
+  eprintf( "%s (reflectivity=%g, roughness=%g)\n", mirror_mode[mode].name, mirror_oi.reflectivity.r, mirror_oi.roughness );
 }
 
 void keyboard(unsigned char key, int x, int y)
@@ -206,8 +165,8 @@ void keyboard(unsigned char key, int x, int y)
     paused = !paused;
     break;
   case 'q': case 'Q': case '\033':
-    rkglMirrorDestroy( &mirror );
-    zPH3DDestroy( &mirror_ph );
+    rkglMirrorArrayDestroy();
+    zShape3DDestroy( &mirror_shape );
     exit( EXIT_SUCCESS );
   default: ;
   }

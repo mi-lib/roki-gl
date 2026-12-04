@@ -1170,6 +1170,36 @@ int rkglEntryShape(zShape3D *s, zOpticalInfo *oi_alt, ubyte disptype, rkglLight 
   return result;
 }
 
+/* relative tolerance of the flatness of a mirror to its size */
+#define RKGL_MIRROR_FLATNESS_TOL ( 1.0e-6 )
+
+/* check if a 3D shape is a planar mirror. */
+bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm)
+{
+  const zOpticalInfo *oi;
+  zPH3D *ph;
+  zVec3D *p0, *n, d;
+  double size = 0, dev = 0;
+  int i;
+
+  if( !( oi = zShape3DOptic(s) ) ||
+      ( oi->reflectivity.r <= 0 && oi->reflectivity.g <= 0 && oi->reflectivity.b <= 0 ) ) return false;
+  if( strcmp( s->com->typestr, "polyhedron" ) != 0 || zShape3DTexture(s) ) return false;
+  ph = zShape3DPH(s);
+  if( zPH3DFaceNum(ph) == 0 ) return false;
+  p0 = zTri3DVert( zPH3DFace(ph,0), 0 );
+  n = zTri3DNorm( zPH3DFace(ph,0) );
+  for( i=0; i<zPH3DVertNum(ph); i++ ){
+    zVec3DSub( zPH3DVert(ph,i), p0, &d );
+    size = zMax( size, zVec3DNorm( &d ) );
+    dev = zMax( dev, fabs( zVec3DInnerProd( &d, n ) ) );
+  }
+  if( dev > RKGL_MIRROR_FLATNESS_TOL * size ) return false;
+  if( point ) zVec3DCopy( p0, point );
+  if( norm ) zVec3DCopy( n, norm );
+  return true;
+}
+
 /* draw multiple 3D shapes. */
 void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
 {

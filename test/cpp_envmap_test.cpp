@@ -70,6 +70,26 @@ void assert_mirror()
   zAssert( rkglMirror::setOpticalInfo, mirror.reflectivity.r == 0.9f && mirror.roughness == 0.3 );
   mirror.init();
   zAssert( rkglMirror::init, mirror.roughness == 0 && mirror.reflectivity.r == 0 );
+
+  /* a plate on the yz-plane facing toward the x-axis */
+  zShape3D shape;
+  zPH3D *ph;
+  zFrame3D frame;
+  zShape3DQueryAssign( &shape, "polyhedron" );
+  ph = zShape3DPH(&shape);
+  zPH3DAlloc( ph, 3, 1 );
+  zVec3DCreate( zPH3DVert(ph,0), 0, 0, 0 );
+  zVec3DCreate( zPH3DVert(ph,1), 0, 1, 0 );
+  zVec3DCreate( zPH3DVert(ph,2), 0, 0, 1 );
+  zTri3DCreate( zPH3DFace(ph,0), zPH3DVert(ph,0), zPH3DVert(ph,1), zPH3DVert(ph,2) );
+  zShape3DSetOptic( &shape, &oi );
+  zFrame3DFromPosZYX( &frame, 1, 0, 0, 0, 0, 0 );
+  zAssert( rkglMirror::setShape,
+    mirror.setShape( &frame, &shape ) == &mirror && mirror.shape == &shape &&
+    zVec3DEqual( &mirror.norm, ZVEC3DX ) && zIsTiny( mirror.offset - 1 ) );
+  zVec3DCreate( zFrame3DPos(&frame), 2, 0, 0 );
+  mirror.updatePlane();
+  zAssert( rkglMirror::updatePlane, zIsTiny( mirror.offset - 2 ) );
 }
 
 int main(void)

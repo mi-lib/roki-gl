@@ -38,6 +38,25 @@ void assert_cubemap(void)
     cubemap.size == 256 && cubemap.texid == 0 && cubemap.fb == 0 && cubemap.rb == 0 );
 }
 
+/* a rectangular plate on the plane x=1 facing toward the x-axis */
+zShape3D *create_plate(zShape3D *shape, zOpticalInfo *oi)
+{
+  zPH3D *ph;
+
+  zShape3DInit( shape );
+  if( !zShape3DQueryAssign( shape, "polyhedron" ) ) return NULL;
+  ph = zShape3DPH(shape);
+  if( !zPH3DAlloc( ph, 4, 2 ) ) return NULL;
+  zVec3DCreate( zPH3DVert(ph,0), 1,-1.5,-1.0 );
+  zVec3DCreate( zPH3DVert(ph,1), 1, 1.5,-1.0 );
+  zVec3DCreate( zPH3DVert(ph,2), 1, 1.5, 1.0 );
+  zVec3DCreate( zPH3DVert(ph,3), 1,-1.5, 1.0 );
+  zTri3DCreate( zPH3DFace(ph,0), zPH3DVert(ph,0), zPH3DVert(ph,1), zPH3DVert(ph,2) );
+  zTri3DCreate( zPH3DFace(ph,1), zPH3DVert(ph,0), zPH3DVert(ph,2), zPH3DVert(ph,3) );
+  zShape3DSetOptic( shape, oi );
+  return shape;
+}
+
 void assert_mirror(void)
 {
   rkglMirror mirror;
@@ -50,6 +69,7 @@ void assert_mirror(void)
     mirror.width == RKGL_MIRROR_TEXTURE_SIZE && mirror.height == RKGL_MIRROR_TEXTURE_SIZE &&
     zVec3DEqual( &mirror.norm, ZVEC3DZ ) && mirror.offset == 0 &&
     zRGBIsZero( &mirror.reflectivity ) && mirror.roughness == 0 &&
+    mirror.frame == NULL && mirror.shape == NULL && mirror._list == -1 &&
     mirror.texid == 0 && mirror.depthid == 0 && mirror.fb == 0 && mirror.shader_program == 0 );
 
   rkglMirrorSetReflectivity( &mirror, 0.1, 0.2, 0.3 );
@@ -76,6 +96,57 @@ void assert_mirror(void)
   zAssert( rkglMirrorSetPlane,
     zIsTiny( mirror.norm.c.x ) && zIsTol( mirror.norm.c.y - 0.6, 1.0e-12 ) && zIsTol( mirror.norm.c.z - 0.8, 1.0e-12 ) &&
     zIsTol( mirror.offset - 3.6, 1.0e-12 ) );
+}
+
+void assert_mirror_shape(void)
+{
+  rkglMirror mirror;
+  zShape3D shape;
+  zOpticalInfo oi;
+  zFrame3D frame;
+  zVec3D c;
+
+  rkglMirrorInit( &mirror );
+  zOpticalInfoCreateSimple( &oi, 0.5, 0.5, 0.5, NULL );
+  zOpticalInfoSetRoughness( &oi, 0.2 );
+  create_plate( &shape, &oi );
+  zAssert( rkglMirrorSetShape (not reflective),
+    !rkglMirrorSetShape( &mirror, NULL, &shape ) && mirror.shape == NULL && mirror.offset == 0 );
+
+  zOpticalInfoSetReflectivity( &oi, 0.9, 0.8, 0.7 );
+  zAssert( rkglMirrorSetShape (world frame),
+    rkglMirrorSetShape( &mirror, NULL, &shape ) == &mirror &&
+    mirror.frame == NULL && mirror.shape == &shape &&
+    mirror.reflectivity.r == 0.9f && mirror.reflectivity.g == 0.8f && mirror.reflectivity.b == 0.7f &&
+    mirror.roughness == 0.2 &&
+    zVec3DEqual( &mirror.norm, ZVEC3DX ) && zIsTiny( mirror.offset - 1 ) );
+
+  /* rotated about the z-axis by 90 degrees and lifted */
+  zFrame3DFromPosZYX( &frame, 0, 0, 2, zDeg2Rad(90), 0, 0 );
+  rkglMirrorSetShape( &mirror, &frame, &shape );
+  zAssert( rkglMirrorSetShape (attached to a frame),
+    mirror.frame == &frame && zVec3DEqual( &mirror.norm, ZVEC3DY ) && zIsTiny( mirror.offset - 1 ) );
+  zVec3DCreate( zFrame3DPos(&frame), 0, 2, 2 );
+  rkglMirrorUpdatePlane( &mirror );
+  zAssert( rkglMirrorUpdatePlane,
+    zVec3DEqual( &mirror.norm, ZVEC3DY ) && zIsTiny( mirror.offset - 3 ) );
+  zShape3DDestroy( &shape );
+
+  zVec3DZero( &c );
+  zShape3DBoxCreateAlign( &shape, &c, 1, 1, 1 );
+  zShape3DSetOptic( &shape, &oi );
+  zAssert( rkglMirrorSetShape (box), !rkglMirrorSetShape( &mirror, NULL, &shape ) && mirror.frame == &frame );
+  zShape3DDestroy( &shape );
+}
+
+void assert_mirror_array(void)
+{
+  zShape3D shape;
+
+  zShape3DInit( &shape );
+  zAssert( rkglMirrorArray (not created),
+    rkglMirrorArrayCapacity() == 0 && rkglMirrorArraySize() == 0 &&
+    rkglMirrorArrayElem( 0 ) == NULL && rkglMirrorArrayFindShape( &shape ) == NULL );
 }
 
 void assert_shadow_set(void)
@@ -177,6 +248,8 @@ int main(void)
 {
   assert_cubemap();
   assert_mirror();
+  assert_mirror_shape();
+  assert_mirror_array();
   assert_shadow_set();
   assert_shadow_ztk();
   return EXIT_SUCCESS;

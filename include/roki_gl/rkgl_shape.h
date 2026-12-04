@@ -96,6 +96,18 @@ __ROKI_GL_EXPORT void rkglShape(zShape3D *s, zOpticalInfo *oi_alt, ubyte disptyp
 /*! \brief entry a 3D shape to the display list. */
 __ROKI_GL_EXPORT int rkglEntryShape(zShape3D *s, zOpticalInfo *oi_alt, ubyte disptype, rkglLight *light);
 
+/*! \brief check if a 3D shape is a planar mirror.
+ *
+ * rkglShapeIsMirror() checks if a 3D shape \a s is a planar mirror, namely, a polyhedron without
+ * texture, any component of whose reflectivity is positive, and all vertices of which lie on the
+ * plane of the first face. If so, a point on the plane and the normal vector of the first face,
+ * which are in the local frame of \a s, are stored where \a point and \a norm point, respectively.
+ * \a point and \a norm can be the null pointers.
+ * \return
+ * rkglShapeIsMirror() returns the true value if \a s is a planar mirror, or the false value otherwise.
+ */
+__ROKI_GL_EXPORT bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm);
+
 /*! \brief draw multiple 3D shapes. */
 __ROKI_GL_EXPORT void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light);
 /*! \brief entry multiple 3D shapes to the display list. */
