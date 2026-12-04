@@ -377,6 +377,24 @@ void rkglMirrorArrayDelete(const zShape3D *shape)
     }
 }
 
+/* add mirrors made from shapes of a multishape to the array. */
+void rkglMirrorArrayAddMultiShape(zFrame3D *frame, zMultiShape3D *ms)
+{
+  int i;
+
+  for( i=0; i<zMultiShape3DShapeNum(ms); i++ )
+    rkglMirrorArrayAdd( frame, zMultiShape3DShape(ms,i) );
+}
+
+/* delete mirrors made from shapes of a multishape from the array. */
+void rkglMirrorArrayDeleteMultiShape(const zMultiShape3D *ms)
+{
+  int i;
+
+  for( i=0; i<zMultiShape3DShapeNum(ms); i++ )
+    rkglMirrorArrayDelete( zMultiShape3DShape(ms,i) );
+}
+
 /* draw the surface of a mirror. */
 static void _rkglMirrorDrawSurface(rkglMirror *mirror)
 {

@@ -6,6 +6,7 @@
 
 #include <stdarg.h>
 #include <roki_gl/rkgl_shape.h>
+#include <roki_gl/rkgl_envmap.h>
 #include <zeo/zeo_bv3d.h>
 
 /* a 3D point. */
@@ -1204,9 +1205,16 @@ bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm)
 void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
 {
   int i;
+  ubyte disptype_shape;
 
-  for( i=0; i<zMultiShape3DShapeNum(s); i++ )
-    rkglShape( zMultiShape3DShape(s,i), NULL, disptype, light );
+  for( i=0; i<zMultiShape3DShapeNum(s); i++ ){
+    disptype_shape = disptype;
+    /* the faces of a shape registered as a mirror are drawn by the array of mirrors */
+    if( rkglMirrorArrayFindShape( zMultiShape3DShape(s,i) ) )
+      disptype_shape &= ~RKGL_FACE;
+    if( disptype_shape & ( RKGL_FACE | RKGL_WIREFRAME | RKGL_BB ) )
+      rkglShape( zMultiShape3DShape(s,i), NULL, disptype_shape, light );
+  }
 }
 
 /* entry multiple 3D shapes to the display list. */
@@ -1214,6 +1222,9 @@ int rkglEntryMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
 {
   int result;
 
+#ifdef __ROKI_GL_USE_GLEW
+  if( disptype & RKGL_FACE ) rkglMirrorArrayAddMultiShape( NULL, s );
+#endif /* __ROKI_GL_USE_GLEW */
   result = rkglBeginList();
   rkglMultiShape( s, disptype, light );
   glEndList();

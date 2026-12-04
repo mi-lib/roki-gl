@@ -203,6 +203,10 @@ __ROKI_GL_EXPORT rkglMirror *rkglMirrorArrayFindShape(const zShape3D *shape);
  * but not a planar mirror, or the array is full, it is not added with a warning, and it has to be drawn
  * as a usual shape.
  * rkglMirrorArrayDelete() deletes a mirror made from \a shape from the array.
+ * rkglMirrorArrayAddMultiShape() adds mirrors made from all shapes of a multishape \a ms attached to
+ * \a frame to the array in the same way with rkglMirrorArrayAdd(). \a frame can be the null pointer,
+ * which means that \a ms is fixed in the world frame.
+ * rkglMirrorArrayDeleteMultiShape() deletes mirrors made from shapes of \a ms from the array.
  *
  * rkglMirrorArrayReflectGLSL() updates the planes of all mirrors in the array, and draws reflected
  * images of a scene drawn by \a scene viewed from a camera \a cam lit by \a light into the textures.
@@ -220,6 +224,8 @@ __ROKI_GL_EXPORT bool rkglMirrorArrayCreate(int capacity, int width, int height)
 __ROKI_GL_EXPORT void rkglMirrorArrayDestroy(void);
 __ROKI_GL_EXPORT rkglMirror *rkglMirrorArrayAdd(zFrame3D *frame, zShape3D *shape);
 __ROKI_GL_EXPORT void rkglMirrorArrayDelete(const zShape3D *shape);
+__ROKI_GL_EXPORT void rkglMirrorArrayAddMultiShape(zFrame3D *frame, zMultiShape3D *ms);
+__ROKI_GL_EXPORT void rkglMirrorArrayDeleteMultiShape(const zMultiShape3D *ms);
 __ROKI_GL_EXPORT void rkglMirrorArrayReflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void));
 __ROKI_GL_EXPORT void rkglMirrorArrayPutGLSL(void);
 #endif /* __ROKI_GL_USE_GLEW */

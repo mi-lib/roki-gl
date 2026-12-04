@@ -108,9 +108,23 @@ __ROKI_GL_EXPORT int rkglEntryShape(zShape3D *s, zOpticalInfo *oi_alt, ubyte dis
  */
 __ROKI_GL_EXPORT bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm);
 
-/*! \brief draw multiple 3D shapes. */
+/*! \brief draw multiple 3D shapes.
+ *
+ * rkglMultiShape() draws multiple 3D shapes \a s. The faces of shapes registered in the array of
+ * mirrors are not drawn, since they are drawn by rkglMirrorArrayPutGLSL().
+ *
+ * rkglEntryMultiShape() makes a display list of \a s. If the array of mirrors is created by
+ * rkglMirrorArrayCreate() in advance and \a disptype includes RKGL_FACE, reflective planar polyhedra
+ * of \a s are registered as mirrors fixed in the world frame to the array before the list is made.
+ * Then, \a s must not be destroyed while the mirrors are in the array (see
+ * rkglMirrorArrayDeleteMultiShape()).
+ * Note that rkglMultiShape() does not register mirrors, since a display list cannot be made in another
+ * display list. Call rkglMirrorArrayAddMultiShape() in advance to draw \a s with mirrors in a display
+ * list made by the user.
+ * \return
+ * rkglEntryMultiShape() returns the identifier of the display list.
+ */
 __ROKI_GL_EXPORT void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light);
-/*! \brief entry multiple 3D shapes to the display list. */
 __ROKI_GL_EXPORT int rkglEntryMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light);
 
 /* point cloud */
