@@ -5,6 +5,7 @@
  */
 
 #include <roki_gl/rkgl_chain.h>
+#include <roki_gl/rkgl_envmap.h>
 
 void rkglChainAttrInit(rkglChainAttr *attr)
 {
@@ -89,6 +90,8 @@ static void _rkglLinkInertiaEllips(rkLink *l, rkglChainAttr *attr)
 static void _rkglLink(rkLink *link, zOpticalInfo *oi_alt, rkglChainAttr *attr, rkglLight *light)
 {
   zShape3DListCell *sp;
+  rkglMirror *mirror;
+  int disptype;
 
   if( attr->disptype & RKGL_STICK  ) _rkglLinkStick( link, attr );
   if( attr->disptype & RKGL_FRAME  ){
@@ -99,9 +102,37 @@ static void _rkglLink(rkLink *link, zOpticalInfo *oi_alt, rkglChainAttr *attr, r
   if( attr->disptype & RKGL_ELLIPS ) _rkglLinkInertiaEllips( link, attr );
   glLineWidth( attr->wireframe_linewidth );
   if( !rkLinkShapeIsEmpty( link ) && attr->disptype & ( RKGL_FACE | RKGL_WIREFRAME | RKGL_BB ) )
-    zListForEach( rkLinkShapeList(link), sp )
-      rkglShape( zShape3DListCellShape(sp), oi_alt, attr->disptype, light );
+    zListForEach( rkLinkShapeList(link), sp ){
+      disptype = attr->disptype;
+      /* the faces of a shape registered as a mirror attached to the link are drawn by the array of mirrors */
+      if( !oi_alt && ( mirror = rkglMirrorArrayFindShape( zShape3DListCellShape(sp) ) ) && mirror->frame == rkLinkWldFrame(link) )
+        disptype &= ~RKGL_FACE;
+      if( disptype & ( RKGL_FACE | RKGL_WIREFRAME | RKGL_BB ) )
+        rkglShape( zShape3DListCellShape(sp), oi_alt, disptype, light );
+    }
 }
+
+#ifdef __ROKI_GL_USE_GLEW
+/* register the shapes of a link as mirrors to the array of mirrors. */
+static void _rkglLinkAddMirror(rkLink *link)
+{
+  zShape3DListCell *sp;
+
+  if( rkLinkShapeIsEmpty( link ) ) return;
+  zListForEach( rkLinkShapeList(link), sp )
+    rkglMirrorArrayAdd( rkLinkWldFrame(link), zShape3DListCellShape(sp) );
+}
+
+/* delete the mirrors made from the shapes of a link from the array of mirrors. */
+static void _rkglLinkDeleteMirror(rkLink *link)
+{
+  zShape3DListCell *sp;
+
+  if( rkLinkShapeIsEmpty( link ) ) return;
+  zListForEach( rkLinkShapeList(link), sp )
+    rkglMirrorArrayDelete( zShape3DListCellShape(sp) );
+}
+#endif /* __ROKI_GL_USE_GLEW */
 
 static int _rkglEntryLink(rkLink *link, zOpticalInfo *oi_alt, rkglChainAttr *attr, rkglLight *light)
 {
@@ -136,8 +167,13 @@ bool rkglChainLoad(rkglChain *gc, rkChain *chain, rkglChainAttr *attr, rkglLight
     ZALLOCERROR();
     return false;
   }
-  for( i=0; i<rkChainLinkNum(gc->chain); i++ )
+  for( i=0; i<rkChainLinkNum(gc->chain); i++ ){
+#ifdef __ROKI_GL_USE_GLEW
+    if( gc->attr.disptype & RKGL_FACE )
+      _rkglLinkAddMirror( rkChainLink(gc->chain,i) );
+#endif /* __ROKI_GL_USE_GLEW */
     _rkglLinkInfoInit( &gc->linkinfo[i], _rkglEntryLink( rkChainLink(gc->chain,i), NULL, &gc->attr, light ) );
+  }
   return true;
 }
 
@@ -145,8 +181,12 @@ void rkglChainUnload(rkglChain *gc)
 {
   int i;
 
-  for( i=0; i<rkChainLinkNum(gc->chain); i++ )
+  for( i=0; i<rkChainLinkNum(gc->chain); i++ ){
+#ifdef __ROKI_GL_USE_GLEW
+    _rkglLinkDeleteMirror( rkChainLink(gc->chain,i) );
+#endif /* __ROKI_GL_USE_GLEW */
     _rkglLinkInfoDestroy( &gc->linkinfo[i] );
+  }
   zFree( gc->linkinfo );
   gc->chain = NULL;
 }

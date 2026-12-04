@@ -53,6 +53,18 @@ __BEGIN_DECLS
 #define RKGL_LINK_DEFAULT_FRAME_LENGTH        0.1
 #define RKGL_LINK_DEFAULT_FRAME_LINEWIDTH     1.5
 
+/*! \brief load and unload a kinematic chain for visualization.
+ *
+ * rkglChainLoad() makes display lists of links of a kinematic chain \a chain for
+ * visualization \a gc with attributes \a attr and a light \a light.
+ * If the array of mirrors is created by rkglMirrorArrayCreate() in advance and \a attr
+ * includes RKGL_FACE, reflective planar polyhedra of links are registered as mirrors
+ * to the array, and their faces are drawn by rkglMirrorArrayPutGLSL() instead of
+ * rkglChainDraw().
+ *
+ * rkglChainUnload() deletes the display lists of \a gc and the mirrors registered
+ * by rkglChainLoad().
+ */
 __ROKI_GL_EXPORT bool rkglChainLoad(rkglChain *gc, rkChain *chain, rkglChainAttr *attr, rkglLight *light);
 __ROKI_GL_EXPORT void rkglChainUnload(rkglChain *gc);
 

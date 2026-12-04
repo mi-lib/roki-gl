@@ -1,7 +1,8 @@
-/* the same scene with mirror_test.c rendered with a cube map instead of a planar mirror.
- * the cube map captured at the mirrored eye with respect to the floor gives the same
- * reflected image with a planar mirror, while the one captured at the center of the floor
- * (the usual choice for curved surfaces) gives a quite different image.
+/* the scene of mirror_test.c without the mirror on the wall, rendered with a cube map
+ * instead of a planar mirror on the floor. the cube map captured at the mirrored eye with
+ * respect to the floor gives the same reflected image with a planar mirror, while the one
+ * captured at the center of the floor (the usual choice for curved surfaces) gives a quite
+ * different image.
  */
 #include <roki_gl/roki_glut.h>
 

@@ -47,19 +47,25 @@ void rkglMirrorSetPlane(rkglMirror *mirror, const zVec3D *point, const zVec3D *n
   mirror->offset = zVec3DInnerProd( &mirror->norm, point );
 }
 
+/* set the shape of a mirror with the plane in the local frame, which is already computed by rkglShapeIsMirror(). */
+static rkglMirror *_rkglMirrorSetShape(rkglMirror *mirror, zFrame3D *frame, zShape3D *shape, const zVec3D *point, const zVec3D *norm)
+{
+  mirror->frame = frame;
+  mirror->shape = shape;
+  zVec3DCopy( point, &mirror->_point );
+  zVec3DCopy( norm, &mirror->_norm );
+  rkglMirrorSetOpticalInfo( mirror, zShape3DOptic(shape) );
+  rkglMirrorUpdatePlane( mirror );
+  return mirror;
+}
+
 /* set the shape of a mirror. */
 rkglMirror *rkglMirrorSetShape(rkglMirror *mirror, zFrame3D *frame, zShape3D *shape)
 {
   zVec3D point, norm;
 
-  if( !rkglShapeIsMirror( shape, &point, &norm ) ) return NULL;
-  mirror->frame = frame;
-  mirror->shape = shape;
-  zVec3DCopy( &point, &mirror->_point );
-  zVec3DCopy( &norm, &mirror->_norm );
-  rkglMirrorSetOpticalInfo( mirror, zShape3DOptic(shape) );
-  rkglMirrorUpdatePlane( mirror );
-  return mirror;
+  return rkglShapeIsMirror( shape, &point, &norm ) ?
+    _rkglMirrorSetShape( mirror, frame, shape, &point, &norm ) : NULL;
 }
 
 /* update the plane of a mirror according to the frame. */
@@ -333,10 +339,11 @@ static bool _rkglShapeIsReflective(const zShape3D *shape)
 rkglMirror *rkglMirrorArrayAdd(zFrame3D *frame, zShape3D *shape)
 {
   rkglMirror *mirror;
+  zVec3D point, norm;
 
   if( zArrayCapacity(&__rkgl_mirror_array) == 0 || !_rkglShapeIsReflective( shape ) ) return NULL;
   if( ( mirror = rkglMirrorArrayFindShape( shape ) ) ) return mirror;
-  if( !rkglShapeIsMirror( shape, NULL, NULL ) ){
+  if( !rkglShapeIsMirror( shape, &point, &norm ) ){
     ZRUNWARN( "a reflective shape %s is not a planar polyhedron, drawn as a usual shape", zName(shape) );
     return NULL;
   }
@@ -349,7 +356,7 @@ rkglMirror *rkglMirrorArrayAdd(zFrame3D *frame, zShape3D *shape)
     rkglMirrorDestroy( mirror );
     return NULL;
   }
-  rkglMirrorSetShape( mirror, frame, shape );
+  _rkglMirrorSetShape( mirror, frame, shape, &point, &norm );
   mirror->_list = rkglBeginList();
   rkglShape( shape, NULL, RKGL_FACE, NULL );
   glEndList();
