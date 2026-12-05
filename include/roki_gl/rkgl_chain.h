@@ -57,13 +57,14 @@ __BEGIN_DECLS
  *
  * rkglChainLoad() makes display lists of links of a kinematic chain \a chain for
  * visualization \a gc with attributes \a attr and a light \a light.
- * If the array of mirrors is created by rkglMirrorArrayCreate() in advance and \a attr
- * includes RKGL_FACE, reflective planar polyhedra of links are registered as mirrors
- * to the array, and their faces are drawn by rkglMirrorArrayPutGLSL() instead of
- * rkglChainDraw().
+ * If \a attr includes RKGL_FACE, planar mirrors of links are registered to the array
+ * of mirrors if it is created by rkglMirrorArrayCreate() in advance, and Fresnel shapes
+ * of links are registered to the array of Fresnel shapes if it is created by
+ * rkglFresnelArrayCreate() in advance. Their faces are drawn by rkglMirrorArrayPutGLSL()
+ * and rkglFresnelArrayPutGLSL() instead of rkglChainDraw().
  *
- * rkglChainUnload() deletes the display lists of \a gc and the mirrors registered
- * by rkglChainLoad().
+ * rkglChainUnload() deletes the display lists of \a gc and the mirrors and the Fresnel
+ * shapes registered by rkglChainLoad().
  */
 __ROKI_GL_EXPORT bool rkglChainLoad(rkglChain *gc, rkChain *chain, rkglChainAttr *attr, rkglLight *light);
 __ROKI_GL_EXPORT void rkglChainUnload(rkglChain *gc);

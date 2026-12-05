@@ -344,7 +344,9 @@ rkglMirror *rkglMirrorArrayAdd(zFrame3D *frame, zShape3D *shape)
   if( zArrayCapacity(&__rkgl_mirror_array) == 0 || !_rkglShapeIsReflective( shape ) ) return NULL;
   if( ( mirror = rkglMirrorArrayFindShape( shape ) ) ) return mirror;
   if( !rkglShapeIsMirror( shape, &point, &norm ) ){
-    ZRUNWARN( "a reflective shape %s is not a planar polyhedron, drawn as a usual shape", zName(shape) );
+    /* a reflective shape other than planar mirrors is drawn by the array of Fresnel shapes if created */
+    if( rkglFresnelArrayCapacity() == 0 )
+      ZRUNWARN( "a reflective shape %s is not an opaque planar polyhedron, drawn as a usual shape", zName(shape) );
     return NULL;
   }
   if( zArraySize(&__rkgl_mirror_array) == zArrayCapacity(&__rkgl_mirror_array) ){
@@ -417,6 +419,7 @@ static void _rkglMirrorArrayScene(void)
   for( i=0; i<zArraySize(&__rkgl_mirror_array); i++ )
     if( i != __rkgl_mirror_current )
       _rkglMirrorDrawSurface( zArrayElemNC(&__rkgl_mirror_array,i) );
+  rkglFresnelArrayPutGLSL();
 }
 
 /* the surface of the current mirror. */
@@ -446,6 +449,15 @@ void rkglMirrorArrayPutGLSL(void)
   for( __rkgl_mirror_current=0; __rkgl_mirror_current<zArraySize(&__rkgl_mirror_array); __rkgl_mirror_current++ )
     rkglMirrorPutGLSL( zArrayElemNC(&__rkgl_mirror_array,__rkgl_mirror_current), _rkglMirrorArraySurface );
   __rkgl_mirror_current = -1;
+}
+
+/* draw the surfaces of all mirrors as usual shapes. */
+void rkglMirrorArrayDrawSurface(void)
+{
+  int i;
+
+  for( i=0; i<zArraySize(&__rkgl_mirror_array); i++ )
+    _rkglMirrorDrawSurface( zArrayElemNC(&__rkgl_mirror_array,i) );
 }
 
 #endif /* __ROKI_GL_USE_GLEW */

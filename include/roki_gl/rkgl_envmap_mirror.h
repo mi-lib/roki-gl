@@ -159,6 +159,25 @@ __ROKI_GL_EXPORT void rkglMirrorDrawGLSL(rkglMirror *mirror, rkglCamera *cam, rk
 
 __END_DECLS
 
+#ifdef __cplusplus
+inline rkglMirror::rkglMirror(){ rkglMirrorInit( this ); }
+inline rkglMirror::~rkglMirror(){}
+inline rkglMirror *rkglMirror::init(){ return rkglMirrorInit( this ); }
+inline zRGB *rkglMirror::setReflectivity(float red, float green, float blue){ return rkglMirrorSetReflectivity( this, red, green, blue ); }
+inline double rkglMirror::setRoughness(double roughness){ return rkglMirrorSetRoughness( this, roughness ); }
+inline rkglMirror *rkglMirror::setOpticalInfo(const zOpticalInfo *oi){ return rkglMirrorSetOpticalInfo( this, oi ); }
+inline void rkglMirror::setPlane(const zVec3D *point, const zVec3D *norm){ rkglMirrorSetPlane( this, point, norm ); }
+inline rkglMirror *rkglMirror::setShape(zFrame3D *frame, zShape3D *shape){ return rkglMirrorSetShape( this, frame, shape ); }
+inline void rkglMirror::updatePlane(){ rkglMirrorUpdatePlane( this ); }
+#ifdef __ROKI_GL_USE_GLEW
+inline bool rkglMirror::create(int width, int height){ return rkglMirrorCreate( this, width, height ); }
+inline void rkglMirror::destroy(){ rkglMirrorDestroy( this ); }
+inline void rkglMirror::reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void)){ rkglMirrorReflectGLSL( this, cam, light, scene ); }
+inline void rkglMirror::putGLSL(void (* surface)(void)){ rkglMirrorPutGLSL( this, surface ); }
+inline void rkglMirror::drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void)){ rkglMirrorDrawGLSL( this, cam, light, scene, surface ); }
+#endif /* __ROKI_GL_USE_GLEW */
+#endif /* __cplusplus */
+
 /* array of planar mirrors */
 
 ZEDA_DEF_ARRAY_CLASS( rkglMirrorArray, rkglMirror );
@@ -200,8 +219,9 @@ __ROKI_GL_EXPORT rkglMirror *rkglMirrorArrayFindShape(const zShape3D *shape);
  * array (see rkglMirrorSetShape()). The display list of \a shape is created for the mirror surface,
  * so that the surface has to be excluded from the scene drawn by the user.
  * Nothing happens if the array is not created, or \a shape is not reflective. If \a shape is reflective
- * but not a planar mirror, or the array is full, it is not added with a warning, and it has to be drawn
- * as a usual shape.
+ * but not a planar mirror, it is not added. It is drawn by the array of Fresnel shapes if the array is
+ * created (see rkglFresnelArrayCreate()). Otherwise, it is warned, and has to be drawn as a usual shape.
+ * If the array is full, \a shape is not added with a warning, and it has to be drawn as a usual shape.
  * rkglMirrorArrayDelete() deletes a mirror made from \a shape from the array.
  * rkglMirrorArrayAddMultiShape() adds mirrors made from all shapes of a multishape \a ms attached to
  * \a frame to the array in the same way with rkglMirrorArrayAdd(). \a frame can be the null pointer,
@@ -212,8 +232,12 @@ __ROKI_GL_EXPORT rkglMirror *rkglMirrorArrayFindShape(const zShape3D *shape);
  * images of a scene drawn by \a scene viewed from a camera \a cam lit by \a light into the textures.
  * The surfaces of the other mirrors are drawn in the reflected image of each mirror, where the images
  * reflected by them are not reproduced.
+ * The Fresnel shapes in the array of Fresnel shapes are drawn with their cube maps in the reflected
+ * images (see rkglFresnelArrayUpdateGLSL()).
  * rkglMirrorArrayPutGLSL() draws the surfaces of all mirrors with the reflected images on the current
  * render. It has to be called after the scene is drawn.
+ * rkglMirrorArrayDrawSurface() draws the surfaces of all mirrors as usual shapes, namely, without the
+ * reflected images.
  * \return
  * rkglMirrorArrayCreate() returns the false value if it fails to allocate the array or the array is
  * already created. Otherwise, the true value is returned.
@@ -228,27 +252,9 @@ __ROKI_GL_EXPORT void rkglMirrorArrayAddMultiShape(zFrame3D *frame, zMultiShape3
 __ROKI_GL_EXPORT void rkglMirrorArrayDeleteMultiShape(const zMultiShape3D *ms);
 __ROKI_GL_EXPORT void rkglMirrorArrayReflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void));
 __ROKI_GL_EXPORT void rkglMirrorArrayPutGLSL(void);
+__ROKI_GL_EXPORT void rkglMirrorArrayDrawSurface(void);
 #endif /* __ROKI_GL_USE_GLEW */
 
 __END_DECLS
-
-#ifdef __cplusplus
-inline rkglMirror::rkglMirror(){ rkglMirrorInit( this ); }
-inline rkglMirror::~rkglMirror(){}
-inline rkglMirror *rkglMirror::init(){ return rkglMirrorInit( this ); }
-inline zRGB *rkglMirror::setReflectivity(float red, float green, float blue){ return rkglMirrorSetReflectivity( this, red, green, blue ); }
-inline double rkglMirror::setRoughness(double roughness){ return rkglMirrorSetRoughness( this, roughness ); }
-inline rkglMirror *rkglMirror::setOpticalInfo(const zOpticalInfo *oi){ return rkglMirrorSetOpticalInfo( this, oi ); }
-inline void rkglMirror::setPlane(const zVec3D *point, const zVec3D *norm){ rkglMirrorSetPlane( this, point, norm ); }
-inline rkglMirror *rkglMirror::setShape(zFrame3D *frame, zShape3D *shape){ return rkglMirrorSetShape( this, frame, shape ); }
-inline void rkglMirror::updatePlane(){ rkglMirrorUpdatePlane( this ); }
-#ifdef __ROKI_GL_USE_GLEW
-inline bool rkglMirror::create(int width, int height){ return rkglMirrorCreate( this, width, height ); }
-inline void rkglMirror::destroy(){ rkglMirrorDestroy( this ); }
-inline void rkglMirror::reflectGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void)){ rkglMirrorReflectGLSL( this, cam, light, scene ); }
-inline void rkglMirror::putGLSL(void (* surface)(void)){ rkglMirrorPutGLSL( this, surface ); }
-inline void rkglMirror::drawGLSL(rkglCamera *cam, rkglLight *light, void (* scene)(void), void (* surface)(void)){ rkglMirrorDrawGLSL( this, cam, light, scene, surface ); }
-#endif /* __ROKI_GL_USE_GLEW */
-#endif /* __cplusplus */
 
 #endif /* __RKGL_ENVMAP_MIRROR_H__ */

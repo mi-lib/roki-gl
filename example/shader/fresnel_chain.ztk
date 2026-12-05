@@ -1,0 +1,185 @@
+[roki::chain]
+name: fresnel_room
+
+[zeo::optic]
+name: floor
+ambient:  0.6, 0.6, 0.6
+diffuse:  0.6, 0.6, 0.6
+specular: 0.0, 0.0, 0.0
+reflectivity: 0.1, 0.1, 0.1
+roughness: 0.1
+
+[zeo::optic]
+name: wood
+ambient:  0.4, 0.25, 0.1
+diffuse:  0.4, 0.25, 0.1
+specular: 0.0, 0.0, 0.0
+
+[zeo::optic]
+name: red
+ambient:  0.8, 0.1, 0.1
+diffuse:  0.8, 0.1, 0.1
+specular: 0.0, 0.0, 0.0
+
+[zeo::optic]
+name: blue
+ambient:  0.1, 0.6, 0.9
+diffuse:  0.1, 0.6, 0.9
+specular: 0.0, 0.0, 0.0
+
+[zeo::optic]
+name: yellow
+ambient:  0.9, 0.8, 0.2
+diffuse:  0.9, 0.8, 0.2
+specular: 0.0, 0.0, 0.0
+
+% a positive reflectivity makes a planar polyhedron a mirror
+[zeo::optic]
+name: mirror
+ambient:  0.7, 0.7, 0.7
+diffuse:  0.7, 0.7, 0.7
+specular: 0.0, 0.0, 0.0
+reflectivity: 0.9, 0.9, 0.9
+roughness: 0
+
+% a positive transmission makes a shape a Fresnel shape, which refracts the surroundings
+[zeo::optic]
+name: glass
+ambient:  0.2, 0.3, 0.3
+diffuse:  0.2, 0.3, 0.3
+specular: 0.5, 0.5, 0.5
+roughness: 0.05
+transmission: 0.9
+ior: 1.5
+reflectivity: auto
+
+% a reflective shape other than a planar polyhedron is also a Fresnel shape
+[zeo::optic]
+name: chrome
+ambient:  0.3, 0.3, 0.3
+diffuse:  0.3, 0.3, 0.3
+specular: 0.8, 0.8, 0.8
+reflectivity: 0.8, 0.8, 0.8
+roughness: 0.2
+
+[zeo::optic]
+name: brass
+ambient:  0.7, 0.6, 0.3
+diffuse:  0.7, 0.6, 0.3
+specular: 0.0, 0.0, 0.0
+reflectivity: 0.9, 0.7, 0.4
+roughness: 0.1
+
+% a slightly glossy floor facing toward the z-axis, which is also a mirror
+[zeo::shape]
+name: floor
+type: polyhedron
+optic: floor
+vert: 0 { -10, -10, 0 }
+vert: 1 {  10, -10, 0 }
+vert: 2 {  10,  10, 0 }
+vert: 3 { -10,  10, 0 }
+face: 0 1 2
+face: 0 2 3
+
+% a mirror on the wall facing toward the x-axis
+[zeo::shape]
+name: wall_mirror
+type: polyhedron
+optic: mirror
+vert: 0 { -5, -3, 0.2 }
+vert: 1 { -5,  3, 0.2 }
+vert: 2 { -5,  3, 3.2 }
+vert: 3 { -5, -3, 3.2 }
+face: 0 1 2
+face: 0 2 3
+
+[zeo::shape]
+name: wall_board
+type: box
+optic: wood
+center: -5.04, 0, 1.7
+depth: 0.06
+width: 6.2
+height: 3.2
+
+[zeo::shape]
+name: post
+type: cylinder
+optic: yellow
+center: 0, 0, 0
+center: 0, 0, 1.0
+radius: 0.3
+
+[zeo::shape]
+name: chrome_ball
+type: sphere
+optic: chrome
+center: 2.5, 0, 1.0
+radius: 0.8
+div: 32
+
+[zeo::shape]
+name: ball
+type: sphere
+optic: red
+center: 0, 2.5, 0.6
+radius: 0.6
+
+[zeo::shape]
+name: glass_cube
+type: box
+optic: glass
+center: -2.5, 0, 1.0
+depth: 1.2
+width: 1.2
+height: 1.6
+
+% a hand mirror facing toward the x-axis in the frame of the swinging link
+[zeo::shape]
+name: hand_mirror
+type: polyhedron
+optic: brass
+vert: 0 { 0, -1.0, 0.4 }
+vert: 1 { 0,  1.0, 0.4 }
+vert: 2 { 0,  1.0, 2.0 }
+vert: 3 { 0, -1.0, 2.0 }
+face: 0 1 2
+face: 0 2 3
+
+[zeo::shape]
+name: hand_board
+type: box
+optic: wood
+center: -0.04, 0, 1.2
+depth: 0.06
+width: 2.1
+height: 1.7
+
+[roki::link]
+name: base
+jointtype: fixed
+shape: floor
+shape: wall_mirror
+shape: wall_board
+
+[roki::link]
+name: turntable
+jointtype: revolute
+parent: base
+shape: post
+shape: chrome_ball
+shape: ball
+shape: glass_cube
+
+[roki::link]
+name: swing
+jointtype: revolute
+pos: 2, 4.5, 0
+att: {
+ 0, 1, 0,
+-1, 0, 0,
+ 0, 0, 1 }
+parent: base
+shape: hand_mirror
+shape: hand_board

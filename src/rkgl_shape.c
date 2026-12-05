@@ -1183,7 +1183,7 @@ bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm)
   double size = 0, dev = 0;
   int i;
 
-  if( !( oi = zShape3DOptic(s) ) ||
+  if( !( oi = zShape3DOptic(s) ) || oi->transmission > 0 ||
       ( oi->reflectivity.r <= 0 && oi->reflectivity.g <= 0 && oi->reflectivity.b <= 0 ) ) return false;
   if( strcmp( s->com->typestr, "polyhedron" ) != 0 || zShape3DTexture(s) ) return false;
   ph = zShape3DPH(s);
@@ -1201,6 +1201,17 @@ bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm)
   return true;
 }
 
+/* check if a 3D shape is a Fresnel shape. */
+bool rkglShapeIsFresnel(const zShape3D *s)
+{
+  const zOpticalInfo *oi;
+
+  if( !( oi = zShape3DOptic(s) ) || zShape3DTexture(s) ) return false;
+  if( oi->transmission <= 0 &&
+      oi->reflectivity.r <= 0 && oi->reflectivity.g <= 0 && oi->reflectivity.b <= 0 ) return false;
+  return !rkglShapeIsMirror( s, NULL, NULL );
+}
+
 /* draw multiple 3D shapes. */
 void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
 {
@@ -1209,8 +1220,9 @@ void rkglMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
 
   for( i=0; i<zMultiShape3DShapeNum(s); i++ ){
     disptype_shape = disptype;
-    /* the faces of a shape registered as a mirror are drawn by the array of mirrors */
-    if( rkglMirrorArrayFindShape( zMultiShape3DShape(s,i) ) )
+    /* the faces of a shape registered as a mirror or a Fresnel shape are drawn by the array */
+    if( rkglMirrorArrayFindShape( zMultiShape3DShape(s,i) ) ||
+        rkglFresnelArrayFindShape( zMultiShape3DShape(s,i) ) )
       disptype_shape &= ~RKGL_FACE;
     if( disptype_shape & ( RKGL_FACE | RKGL_WIREFRAME | RKGL_BB ) )
       rkglShape( zMultiShape3DShape(s,i), NULL, disptype_shape, light );
@@ -1223,7 +1235,10 @@ int rkglEntryMultiShape(zMultiShape3D *s, ubyte disptype, rkglLight *light)
   int result;
 
 #ifdef __ROKI_GL_USE_GLEW
-  if( disptype & RKGL_FACE ) rkglMirrorArrayAddMultiShape( NULL, s );
+  if( disptype & RKGL_FACE ){
+    rkglMirrorArrayAddMultiShape( NULL, s );
+    rkglFresnelArrayAddMultiShape( NULL, s );
+  }
 #endif /* __ROKI_GL_USE_GLEW */
   result = rkglBeginList();
   rkglMultiShape( s, disptype, light );

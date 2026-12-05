@@ -92,10 +92,42 @@ void assert_mirror()
   zAssert( rkglMirror::updatePlane, zIsTiny( mirror.offset - 2 ) );
 }
 
+void assert_fresnel()
+{
+  rkglFresnel fresnel;
+  zOpticalInfo oi;
+  zShape3D shape;
+  zFrame3D frame;
+  zVec3D c;
+
+  zAssert( rkglFresnel::rkglFresnel,
+    zRGBIsZero( &fresnel.reflectivity ) && fresnel.transmission == 0 && fresnel.ior == 1 &&
+    fresnel.frame == NULL && fresnel.shape == NULL && fresnel.cubemap.texid == 0 && fresnel.shader_program == 0 );
+  zOpticalInfoCreateSimple( &oi, 0.5, 0.5, 0.5, NULL );
+  oi.setTransmission( 0.8 );
+  oi.setIOR( 1.5 );
+  zAssert( rkglFresnel::setOpticalInfo,
+    fresnel.setOpticalInfo( &oi ) == &fresnel && fresnel.transmission == 0.8 && fresnel.ior == 1.5 );
+  zAssert( rkglFresnel::setRoughness, fresnel.setRoughness( 0.3 ) == 0.3 && fresnel.roughness == 0.3 );
+  fresnel.init();
+  zAssert( rkglFresnel::init, fresnel.transmission == 0 && fresnel.ior == 1 && fresnel.roughness == 0 );
+  zVec3DZero( &c );
+  zShape3DSphereCreate( &shape, &c, 1, 8 );
+  zShape3DSetOptic( &shape, &oi );
+  zFrame3DFromPosZYX( &frame, 1, 0, 0, 0, 0, 0 );
+  zAssert( rkglFresnel::setShape,
+    fresnel.setShape( &frame, &shape ) == &fresnel && fresnel.shape == &shape && zIsTiny( fresnel.center.c.x - 1 ) );
+  zVec3DCreate( zFrame3DPos(&frame), 2, 0, 0 );
+  fresnel.updateCenter();
+  zAssert( rkglFresnel::updateCenter, zIsTiny( fresnel.center.c.x - 2 ) );
+  zShape3DDestroy( &shape );
+}
+
 int main(void)
 {
   assert_cubemap();
   assert_shadow();
   assert_mirror();
+  assert_fresnel();
   return EXIT_SUCCESS;
 }

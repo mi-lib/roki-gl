@@ -32,7 +32,13 @@ static void _rkglCubeMapGenTexture(int size)
   glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE );
   glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+  /* mipmapped for blurring */
+  glTexParameteri( GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
+  glGenerateMipmapEXT( GL_TEXTURE_CUBE_MAP );
+#ifdef __ROKI_GL_USE_GLEW
+  /* filter across the edges of faces, which matters for coarse mipmap levels */
+  if( GLEW_VERSION_3_2 || GLEW_ARB_seamless_cube_map ) glEnable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
+#endif /* __ROKI_GL_USE_GLEW */
 }
 
 /* create a cube map. */
@@ -129,6 +135,9 @@ void rkglCubeMapUpdate(rkglCubeMap *cubemap, rkglCamera *cam, rkglLight *light, 
     glPopMatrix();
   }
   glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, fb_prev );
+  glBindTexture( GL_TEXTURE_CUBE_MAP, cubemap->texid );
+  glGenerateMipmapEXT( GL_TEXTURE_CUBE_MAP );
+  glBindTexture( GL_TEXTURE_CUBE_MAP, 0 );
   rkglCameraLoadViewport( cam );
   rkglCameraLoadViewvolume( cam );
 }

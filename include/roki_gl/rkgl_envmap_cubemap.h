@@ -67,7 +67,8 @@ __ROKI_GL_EXPORT void rkglCubeMapDestroy(rkglCubeMap *cubemap);
  * viewvolume are used, and its viewport and viewvolume are restored afterward.
  * \a light is a light source to illuminate the scene.
  * Each face is rendered to the framebuffer of \a cubemap, so that the size of the window does
- * not matter. The framebuffer bound before is restored afterward.
+ * not matter. The framebuffer bound before is restored afterward. Mipmaps of the faces are
+ * generated afterward.
  */
 __ROKI_GL_EXPORT void rkglCubeMapUpdate(rkglCubeMap *cubemap, rkglCamera *cam, rkglLight *light, const zVec3D *center, void (* draw)(void));
 

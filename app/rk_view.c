@@ -15,7 +15,7 @@ enum{
   OPT_WIREFRAME,
   OPT_BG,
   OPT_LX, OPT_LY, OPT_LZ,
-  OPT_SMOOTH, OPT_SHADOW, OPT_NOMIRROR,
+  OPT_SMOOTH, OPT_SHADOW, OPT_NOMIRROR, OPT_NOFRESNEL,
   OPT_PCD_NORMAL,
   OPT_CAPTURE,
   OPT_HELP,
@@ -41,6 +41,7 @@ zOption opt[] = {
   { "smooth", NULL, NULL, "enable antialias", NULL, false },
   { "shadow", NULL, NULL, "enable shadow", NULL, false },
   { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
+  { "nofresnel", NULL, NULL, "disable reflection and refraction of shapes by cube maps (always disabled with shadow)", NULL, false },
   { "normal", NULL, "<radius of vicinity>", "enable normal vector estimation (only available for pointcloud)", (char *)"0.003", false },
   { "xwd", NULL, "<suf>", "output image format suffix", (char *)"png", false },
   { "help", NULL, NULL, "show this message", NULL, false },
@@ -56,7 +57,7 @@ rkglLight light;
 rkglShadow shadow;
 int model = -1;
 
-/* shapes, which are kept while planar mirrors made from them are in use */
+/* shapes, which are kept while planar mirrors and Fresnel shapes made from them are in use */
 zMultiShape3D *models = NULL;
 int model_num = 0;
 
@@ -190,7 +191,10 @@ void rk_viewReadModel(zStrAddrList *modellist)
     }
     disptype = opt[OPT_NONFACE].flag ? 0 : RKGL_FACE;
 #ifdef __ROKI_GL_USE_GLEW
-    if( disptype & RKGL_FACE ) rkglMirrorArrayAddMultiShape( NULL, ms );
+    if( disptype & RKGL_FACE ){
+      rkglMirrorArrayAddMultiShape( NULL, ms );
+      rkglFresnelArrayAddMultiShape( NULL, ms );
+    }
 #endif /* __ROKI_GL_USE_GLEW */
     list[model_num++] = rkglBeginList();
     if( opt[OPT_WIREFRAME].flag ){
@@ -306,9 +310,11 @@ bool rk_viewCommandArgs(int argc, char *argv[])
   rk_viewInit();
   rk_viewResetLight();
 #ifdef __ROKI_GL_USE_GLEW
-  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  /* planar mirrors and Fresnel shapes are disabled with shadows, since their surfaces are drawn without shadows */
   if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
     rkglMirrorArrayCreate( 0, 0, 0 );
+  if( !opt[OPT_NOFRESNEL].flag && !opt[OPT_SHADOW].flag )
+    rkglFresnelArrayCreate( 0, 0 );
 #endif /* __ROKI_GL_USE_GLEW */
   rk_viewReadModel( &modellist );
   rk_viewPutLight();
@@ -322,6 +328,7 @@ void rk_viewExit(void)
   int i;
 
 #ifdef __ROKI_GL_USE_GLEW
+  rkglFresnelArrayDestroy();
   rkglMirrorArrayDestroy();
 #endif /* __ROKI_GL_USE_GLEW */
   for( i=0; i<model_num; i++ )
@@ -340,6 +347,11 @@ void rk_viewDraw(void)
 
 void rk_viewDisplay(void)
 {
+#ifdef __ROKI_GL_USE_GLEW
+  /* the scene does not change after loaded, while the cube maps do not depend on the camera */
+  static bool fresnel_updated = false;
+#endif /* __ROKI_GL_USE_GLEW */
+
   rkglWindowActivateGLX( win );
   if( opt[OPT_SHADOW].flag ){
     /* shadow-map rendering */
@@ -347,6 +359,10 @@ void rk_viewDisplay(void)
   } else{
     /* non-shadowed rendering */
 #ifdef __ROKI_GL_USE_GLEW
+    if( !fresnel_updated ){
+      rkglFresnelArrayUpdateGLSL( &cam, &light, rk_viewDraw );
+      fresnel_updated = true;
+    }
     rkglMirrorArrayReflectGLSL( &cam, &light, rk_viewDraw );
 #endif /* __ROKI_GL_USE_GLEW */
     rkglClear();
@@ -355,6 +371,7 @@ void rk_viewDisplay(void)
     rk_viewDraw();
 #ifdef __ROKI_GL_USE_GLEW
     rkglMirrorArrayPutGLSL();
+    rkglFresnelArrayPutGLSL();
 #endif /* __ROKI_GL_USE_GLEW */
   }
   rkglWindowSwapBuffersGLX( win );

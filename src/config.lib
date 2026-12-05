@@ -5,7 +5,7 @@ OBJ=rkgl_misc.o rkgl_camera.o rkgl_input.o\
 	rkgl_superimpose.o\
 	rkgl_shape.o rkgl_chain.o rkgl_terra.o\
 	rkgl_framehandle.o\
-	rkgl_envmap_cubemap.o rkgl_envmap_shadowmap.o rkgl_envmap_mirror.o\
+	rkgl_envmap_cubemap.o rkgl_envmap_shadowmap.o rkgl_envmap_mirror.o rkgl_envmap_fresnel.o\
 
 ifeq ($(CONFIG_USE_MAGICKWAND),y)
 	CFLAGS += -D__ROKI_GL_USE_MAGICKWAND `pkg-config --cflags MagickWand`

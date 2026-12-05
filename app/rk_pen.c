@@ -24,7 +24,7 @@ enum{
   OPT_DRAW_ELLIPS,
   OPT_BG,
   OPT_LX, OPT_LY, OPT_LZ,
-  OPT_SMOOTH, OPT_FOG, OPT_SHADOW, OPT_NOMIRROR,
+  OPT_SMOOTH, OPT_FOG, OPT_SHADOW, OPT_NOMIRROR, OPT_NOFRESNEL,
   OPT_HELP,
   OPT_INVALID
 };
@@ -61,13 +61,14 @@ zOption opt[] = {
   { "fog", NULL, NULL, "enable fog", NULL, false },
   { "shadow", NULL, NULL, "enable shadow", NULL, false },
   { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
+  { "nofresnel", NULL, NULL, "disable reflection and refraction of shapes by cube maps (always disabled with shadow)", NULL, false },
   { "help", NULL, NULL, "show this message", NULL, false },
   { NULL, NULL, NULL, NULL, NULL, false },
 };
 
 rkChain chain;
 rkglChain gr;
-zMultiShape3D envshape; /* kept while planar mirrors made from it are in use */
+zMultiShape3D envshape; /* kept while planar mirrors and Fresnel shapes made from it are in use */
 int env;
 
 rkglCamera cam;
@@ -372,6 +373,9 @@ void rk_penQuit(void)
 /**********************************************************/
 /* OpenGL operation */
 
+/* whether the scene may have been changed, which requires the cube maps to be updated */
+volatile bool scene_changed = true;
+
 void scene(void)
 {
   glCallList( env );
@@ -381,6 +385,10 @@ void scene(void)
 void display(void)
 {
 #ifdef __ROKI_GL_USE_GLEW
+  if( scene_changed ){
+    scene_changed = false;
+    rkglFresnelArrayUpdateGLSL( &cam, &light, scene );
+  }
   rkglMirrorArrayReflectGLSL( &cam, &light, scene );
 #endif /* __ROKI_GL_USE_GLEW */
   rkglClear();
@@ -389,6 +397,7 @@ void display(void)
   scene();
 #ifdef __ROKI_GL_USE_GLEW
   rkglMirrorArrayPutGLSL();
+  rkglFresnelArrayPutGLSL();
 #endif /* __ROKI_GL_USE_GLEW */
   glutSwapBuffers();
 }
@@ -533,9 +542,11 @@ void rk_penInit(void)
   if( opt[OPT_FOG].flag ) glEnable( GL_FOG );
 
 #ifdef __ROKI_GL_USE_GLEW
-  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  /* planar mirrors and Fresnel shapes are disabled with shadows, since their surfaces are drawn without shadows */
   if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
     rkglMirrorArrayCreate( 0, 0, 0 );
+  if( !opt[OPT_NOFRESNEL].flag && !opt[OPT_SHADOW].flag )
+    rkglFresnelArrayCreate( 0, 0 );
 #endif /* __ROKI_GL_USE_GLEW */
   rk_penInitDrawingAttr( &attr );
   if( !rk_penReadChainFile( &chain, opt[OPT_MODELFILE].arg ) ||
@@ -622,6 +633,7 @@ void rk_penOperate(void)
       result = atoi( zFToken( stdin, buf, BUFSIZ ) );
     } while( result < 0 || result > i );
     menu[result].action();
+    scene_changed = true;
     glutPostRedisplay();
   }
 }

@@ -56,10 +56,46 @@ void assert_shape_is_mirror(void)
   zShape3DToPH( &shape );
   zAssert( rkglShapeIsMirror (box converted to a polyhedron), !rkglShapeIsMirror( &shape, NULL, NULL ) );
   zShape3DDestroy( &shape );
+
+  create_plate( &shape, 0, &oi );
+  zOpticalInfoSetTransmission( &oi, 0.5 );
+  zAssert( rkglShapeIsMirror (transmissive plate), !rkglShapeIsMirror( &shape, NULL, NULL ) );
+  zShape3DDestroy( &shape );
+}
+
+void assert_shape_is_fresnel(void)
+{
+  zShape3D shape;
+  zOpticalInfo oi;
+  zVec3D c;
+
+  zVec3DZero( &c );
+  zOpticalInfoCreateSimple( &oi, 0.5, 0.5, 0.5, NULL );
+  zShape3DSphereCreate( &shape, &c, 1, 8 );
+  zAssert( rkglShapeIsFresnel (no optical info), !rkglShapeIsFresnel( &shape ) );
+  zShape3DSetOptic( &shape, &oi );
+  zAssert( rkglShapeIsFresnel (neither reflective nor transmissive), !rkglShapeIsFresnel( &shape ) );
+  zOpticalInfoSetReflectivity( &oi, 0.1, 0, 0 );
+  zAssert( rkglShapeIsFresnel (reflective sphere), rkglShapeIsFresnel( &shape ) );
+  zOpticalInfoSetReflectivity( &oi, 0, 0, 0 );
+  zOpticalInfoSetTransmission( &oi, 0.5 );
+  zAssert( rkglShapeIsFresnel (transmissive sphere), rkglShapeIsFresnel( &shape ) );
+  zShape3DDestroy( &shape );
+
+  create_plate( &shape, 0, &oi );
+  zAssert( rkglShapeIsFresnel (transmissive plate), rkglShapeIsFresnel( &shape ) );
+  zOpticalInfoSetTransmission( &oi, 0 );
+  zOpticalInfoSetReflectivity( &oi, 0.1, 0.1, 0.1 );
+  zAssert( rkglShapeIsFresnel (planar mirror), !rkglShapeIsFresnel( &shape ) );
+  zShape3DDestroy( &shape );
+  create_plate( &shape, 1.0e-3, &oi );
+  zAssert( rkglShapeIsFresnel (reflective non-planar polyhedron), rkglShapeIsFresnel( &shape ) );
+  zShape3DDestroy( &shape );
 }
 
 int main(void)
 {
   assert_shape_is_mirror();
+  assert_shape_is_fresnel();
   return EXIT_SUCCESS;
 }

@@ -30,6 +30,7 @@ enum{
   OPT_NOTIMESTAMP,
   OPT_GLSL,
   OPT_NOMIRROR,
+  OPT_NOFRESNEL,
   OPT_HELP,
   OPT_INVALID
 };
@@ -72,6 +73,7 @@ zOption opt[] = {
   { "notimestamp", NULL, NULL, "no timestanp for capture", NULL, false },
   { "glsl", NULL, NULL, "use GLSL", NULL, false },
   { "nomirror", NULL, NULL, "disable planar mirrors (always disabled with shadow)", NULL, false },
+  { "nofresnel", NULL, NULL, "disable reflection and refraction of shapes by cube maps (always disabled with shadow)", NULL, false },
   { "help", NULL, NULL, "show this message", NULL, false },
   { NULL, NULL, NULL, NULL, NULL, false },
 };
@@ -87,6 +89,8 @@ static double sec_per_frame = RK_ANIM_SEC_PER_FRAME;
 static double skew;
 static double t_resume;
 static bool seq_in_process = false;
+/* whether the postures have been changed, which requires the cube maps to be updated */
+static bool scene_changed = true;
 
 static int env = 0;
 
@@ -105,6 +109,7 @@ typedef struct{
   rkglChain gc;
   zSeq seq;
   zSeqCell *seq_now;
+  zSeqCell *seq_fk; /* the cell of the posture computed last */
   char seqfilebase[RK_ANIM_BUFSIZ];
   void (* kf)(rkChain*,zVec);
   double t_now;
@@ -113,7 +118,7 @@ ZEDA_DEF_LIST_CLASS( rkAnimCellList, rkAnimCell, rkAnimSet );
 
 static rkAnimCellList anim_cell_list;
 
-/* environment, which is kept while planar mirrors made from it are in use */
+/* environment, which is kept while planar mirrors and Fresnel shapes made from it are in use */
 static rkChain chain_env;
 static rkglChain g_env;
 static zMultiShape3D ms_env;
@@ -181,6 +186,7 @@ bool rkAnimCellLoadChain(char chainfile[], rkglChainAttr *attr)
   }
   zSeqInit( &cell->data.seq );
   cell->data.seq_now = NULL;
+  cell->data.seq_fk = NULL;
   cell->data.kf = rkChainFK;
   cell->data.t_now = 0;
   zListInsertHead( &anim_cell_list, cell );
@@ -465,6 +471,10 @@ void rkAnimDisplay(void)
   } else{
     /* non-shadowed rendering */
 #ifdef __ROKI_GL_USE_GLEW
+    if( scene_changed ){
+      scene_changed = false;
+      rkglFresnelArrayUpdateGLSL( &cam, &light, rkAnimDraw );
+    }
     rkglMirrorArrayReflectGLSL( &cam, &light, rkAnimDraw );
 #endif /* __ROKI_GL_USE_GLEW */
     rkglClear();
@@ -473,6 +483,7 @@ void rkAnimDisplay(void)
     rkAnimDraw();
 #ifdef __ROKI_GL_USE_GLEW
     rkglMirrorArrayPutGLSL();
+    rkglFresnelArrayPutGLSL();
 #endif /* __ROKI_GL_USE_GLEW */
   }
   rkglWindowSwapBuffersGLX( glwin );
@@ -582,9 +593,11 @@ void rkAnimInit(void)
   }
   rkglTextureEnable();
 #ifdef __ROKI_GL_USE_GLEW
-  /* planar mirrors are disabled with shadows, since the surfaces of mirrors are drawn without shadows */
+  /* planar mirrors and Fresnel shapes are disabled with shadows, since their surfaces are drawn without shadows */
   if( !opt[OPT_NOMIRROR].flag && !opt[OPT_SHADOW].flag )
     rkglMirrorArrayCreate( 0, 0, 0 );
+  if( !opt[OPT_NOFRESNEL].flag && !opt[OPT_SHADOW].flag )
+    rkglFresnelArrayCreate( 0, 0 );
 #endif /* __ROKI_GL_USE_GLEW */
 
   if( opt[OPT_ENVFILE].flag ) rkAnimLoadEnv();
@@ -621,6 +634,7 @@ void rkAnimExit(void)
   }
   zMultiShape3DDestroy( &ms_env );
 #ifdef __ROKI_GL_USE_GLEW
+  rkglFresnelArrayDestroy();
   rkglMirrorArrayDestroy();
 #endif /* __ROKI_GL_USE_GLEW */
   rkglWindowCloseGLX( glwin );
@@ -698,9 +712,17 @@ void rkAnimDrawTimestamp(void)
 void rkAnimFK(void)
 {
   rkAnimCell *cell;
+  zSeqCell *seq_now;
 
-  zListForEach( &anim_cell_list, cell )
-    cell->data.kf( &cell->data.chain, cell->data.seq_now->data.v );
+  zListForEach( &anim_cell_list, cell ){
+    /* seq_now is read once, since it can be moved by the timer */
+    seq_now = cell->data.seq_now;
+    cell->data.kf( &cell->data.chain, seq_now->data.v );
+    if( cell->data.seq_fk != seq_now ){
+      cell->data.seq_fk = seq_now;
+      scene_changed = true;
+    }
+  }
 }
 
 bool rkAnimIsTerminated(void)

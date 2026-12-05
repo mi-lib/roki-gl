@@ -98,29 +98,37 @@ __ROKI_GL_EXPORT int rkglEntryShape(zShape3D *s, zOpticalInfo *oi_alt, ubyte dis
 
 /*! \brief check if a 3D shape is a planar mirror.
  *
- * rkglShapeIsMirror() checks if a 3D shape \a s is a planar mirror, namely, a polyhedron without
- * texture, any component of whose reflectivity is positive, and all vertices of which lie on the
- * plane of the first face. If so, a point on the plane and the normal vector of the first face,
+ * rkglShapeIsMirror() checks if a 3D shape \a s is a planar mirror, namely, an opaque polyhedron
+ * without texture, any component of whose reflectivity is positive, the transmission of which is zero,
+ * and all vertices of which lie on the plane of the first face. If so, a point on the plane and the normal vector of the first face,
  * which are in the local frame of \a s, are stored where \a point and \a norm point, respectively.
  * \a point and \a norm can be the null pointers.
+ *
+ * rkglShapeIsFresnel() checks if \a s is a Fresnel shape, namely, a shape without texture, any component
+ * of whose reflectivity or the transmission is positive, and which is not a planar mirror. A Fresnel
+ * shape reflects and refracts the surroundings captured by a cube map (see rkglFresnelArrayAdd()).
  * \return
  * rkglShapeIsMirror() returns the true value if \a s is a planar mirror, or the false value otherwise.
+ * rkglShapeIsFresnel() returns the true value if \a s is a Fresnel shape, or the false value otherwise.
  */
 __ROKI_GL_EXPORT bool rkglShapeIsMirror(const zShape3D *s, zVec3D *point, zVec3D *norm);
+__ROKI_GL_EXPORT bool rkglShapeIsFresnel(const zShape3D *s);
 
 /*! \brief draw multiple 3D shapes.
  *
  * rkglMultiShape() draws multiple 3D shapes \a s. The faces of shapes registered in the array of
- * mirrors are not drawn, since they are drawn by rkglMirrorArrayPutGLSL().
+ * mirrors or the array of Fresnel shapes are not drawn, since they are drawn by rkglMirrorArrayPutGLSL()
+ * or rkglFresnelArrayPutGLSL().
  *
- * rkglEntryMultiShape() makes a display list of \a s. If the array of mirrors is created by
- * rkglMirrorArrayCreate() in advance and \a disptype includes RKGL_FACE, reflective planar polyhedra
- * of \a s are registered as mirrors fixed in the world frame to the array before the list is made.
- * Then, \a s must not be destroyed while the mirrors are in the array (see
- * rkglMirrorArrayDeleteMultiShape()).
- * Note that rkglMultiShape() does not register mirrors, since a display list cannot be made in another
- * display list. Call rkglMirrorArrayAddMultiShape() in advance to draw \a s with mirrors in a display
- * list made by the user.
+ * rkglEntryMultiShape() makes a display list of \a s. If \a disptype includes RKGL_FACE, planar mirrors
+ * of \a s are registered to the array of mirrors if it is created by rkglMirrorArrayCreate() in advance,
+ * and Fresnel shapes of \a s are registered to the array of Fresnel shapes if it is created by
+ * rkglFresnelArrayCreate() in advance, both as fixed in the world frame, before the list is made.
+ * Then, \a s must not be destroyed while they are in the arrays (see rkglMirrorArrayDeleteMultiShape()
+ * and rkglFresnelArrayDeleteMultiShape()).
+ * Note that rkglMultiShape() does not register them, since a display list cannot be made in another
+ * display list. Call rkglMirrorArrayAddMultiShape() and rkglFresnelArrayAddMultiShape() in advance to
+ * draw \a s with them in a display list made by the user.
  * \return
  * rkglEntryMultiShape() returns the identifier of the display list.
  */

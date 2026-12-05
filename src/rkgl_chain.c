@@ -91,6 +91,7 @@ static void _rkglLink(rkLink *link, zOpticalInfo *oi_alt, rkglChainAttr *attr, r
 {
   zShape3DListCell *sp;
   rkglMirror *mirror;
+  rkglFresnel *fresnel;
   int disptype;
 
   if( attr->disptype & RKGL_STICK  ) _rkglLinkStick( link, attr );
@@ -107,30 +108,37 @@ static void _rkglLink(rkLink *link, zOpticalInfo *oi_alt, rkglChainAttr *attr, r
       /* the faces of a shape registered as a mirror attached to the link are drawn by the array of mirrors */
       if( !oi_alt && ( mirror = rkglMirrorArrayFindShape( zShape3DListCellShape(sp) ) ) && mirror->frame == rkLinkWldFrame(link) )
         disptype &= ~RKGL_FACE;
+      /* so are those of a Fresnel shape */
+      if( !oi_alt && ( fresnel = rkglFresnelArrayFindShape( zShape3DListCellShape(sp) ) ) && fresnel->frame == rkLinkWldFrame(link) )
+        disptype &= ~RKGL_FACE;
       if( disptype & ( RKGL_FACE | RKGL_WIREFRAME | RKGL_BB ) )
         rkglShape( zShape3DListCellShape(sp), oi_alt, disptype, light );
     }
 }
 
 #ifdef __ROKI_GL_USE_GLEW
-/* register the shapes of a link as mirrors to the array of mirrors. */
-static void _rkglLinkAddMirror(rkLink *link)
+/* register the shapes of a link to the arrays of mirrors and Fresnel shapes. */
+static void _rkglLinkAddEnvMap(rkLink *link)
 {
   zShape3DListCell *sp;
 
   if( rkLinkShapeIsEmpty( link ) ) return;
-  zListForEach( rkLinkShapeList(link), sp )
+  zListForEach( rkLinkShapeList(link), sp ){
     rkglMirrorArrayAdd( rkLinkWldFrame(link), zShape3DListCellShape(sp) );
+    rkglFresnelArrayAdd( rkLinkWldFrame(link), zShape3DListCellShape(sp) );
+  }
 }
 
-/* delete the mirrors made from the shapes of a link from the array of mirrors. */
-static void _rkglLinkDeleteMirror(rkLink *link)
+/* delete the shapes of a link from the arrays of mirrors and Fresnel shapes. */
+static void _rkglLinkDeleteEnvMap(rkLink *link)
 {
   zShape3DListCell *sp;
 
   if( rkLinkShapeIsEmpty( link ) ) return;
-  zListForEach( rkLinkShapeList(link), sp )
+  zListForEach( rkLinkShapeList(link), sp ){
     rkglMirrorArrayDelete( zShape3DListCellShape(sp) );
+    rkglFresnelArrayDelete( zShape3DListCellShape(sp) );
+  }
 }
 #endif /* __ROKI_GL_USE_GLEW */
 
@@ -170,7 +178,7 @@ bool rkglChainLoad(rkglChain *gc, rkChain *chain, rkglChainAttr *attr, rkglLight
   for( i=0; i<rkChainLinkNum(gc->chain); i++ ){
 #ifdef __ROKI_GL_USE_GLEW
     if( gc->attr.disptype & RKGL_FACE )
-      _rkglLinkAddMirror( rkChainLink(gc->chain,i) );
+      _rkglLinkAddEnvMap( rkChainLink(gc->chain,i) );
 #endif /* __ROKI_GL_USE_GLEW */
     _rkglLinkInfoInit( &gc->linkinfo[i], _rkglEntryLink( rkChainLink(gc->chain,i), NULL, &gc->attr, light ) );
   }
@@ -183,7 +191,7 @@ void rkglChainUnload(rkglChain *gc)
 
   for( i=0; i<rkChainLinkNum(gc->chain); i++ ){
 #ifdef __ROKI_GL_USE_GLEW
-    _rkglLinkDeleteMirror( rkChainLink(gc->chain,i) );
+    _rkglLinkDeleteEnvMap( rkChainLink(gc->chain,i) );
 #endif /* __ROKI_GL_USE_GLEW */
     _rkglLinkInfoDestroy( &gc->linkinfo[i] );
   }
