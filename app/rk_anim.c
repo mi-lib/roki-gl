@@ -520,6 +520,10 @@ void rkAnimLoadEnv(void)
   } else
   if( rkAnimReadMultiShapeFile( &ms_env, opt[OPT_ENVFILE].arg ) ){
     env = rkglEntryMultiShape( &ms_env, attr.disptype, &light );
+#ifdef __ROKI_GL_USE_GLEW
+    /* the surroundings of Fresnel shapes are approximated by the bounding box of the environment */
+    if( rkglFresnelArrayCapacity() > 0 ) rkglFresnelArraySetProxyMultiShape( &ms_env, 1 );
+#endif /* __ROKI_GL_USE_GLEW */
   } else{
     ZOPENERROR( opt[OPT_ENVFILE].arg );
     exit( 1 );

@@ -317,6 +317,10 @@ bool rk_viewCommandArgs(int argc, char *argv[])
     rkglFresnelArrayCreate( 0, 0 );
 #endif /* __ROKI_GL_USE_GLEW */
   rk_viewReadModel( &modellist );
+#ifdef __ROKI_GL_USE_GLEW
+  /* the surroundings of Fresnel shapes are approximated by the bounding box of the models */
+  if( rkglFresnelArrayCapacity() > 0 ) rkglFresnelArraySetProxyMultiShape( models, model_num );
+#endif /* __ROKI_GL_USE_GLEW */
   rk_viewPutLight();
   rk_viewResetCamera();
   zStrAddrListDestroy( &modellist );

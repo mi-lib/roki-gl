@@ -561,6 +561,10 @@ void rk_penInit(void)
     if( attr.disptype & RKGL_STICK || attr.disptype & RKGL_ELLIPS )
       attr.disptype = RKGL_FACE;
     if( ( env = rkglEntryMultiShape( &envshape, attr.disptype, &light ) ) < 0 ) exit( 1 );
+#ifdef __ROKI_GL_USE_GLEW
+    /* the surroundings of Fresnel shapes are approximated by the bounding box of the environment */
+    if( rkglFresnelArrayCapacity() > 0 ) rkglFresnelArraySetProxyMultiShape( &envshape, 1 );
+#endif /* __ROKI_GL_USE_GLEW */
   }
   if( opt[OPT_INITFILE].flag &&
       !rkChainInitReadZTK( &chain, opt[OPT_INITFILE].arg ) )

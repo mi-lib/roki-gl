@@ -166,6 +166,20 @@ void rkglShaderSetUniformMatT(GLuint shader, const char *varname, GLuint matid)
   _rkglShaderSetUniformMat( shader, varname, matid, GL_TRUE );
 }
 
+/* reflection and refraction mapping */
+
+GLuint rkglShaderCreateFresnel(void)
+{
+  GLuint program;
+
+  if( ( program = rkglShaderCreate( RKGL_SHADER_VERT_FRESNEL, RKGL_SHADER_FRAG_FRESNEL ) ) == 0 ) return 0;
+  glUseProgram( program );
+  rkglShaderSetFresnelEnvironmentSampler( program, 0 );
+  rkglShaderSetFresnelBackSampler( program, 1 );
+  glUseProgram( 0 );
+  return program;
+}
+
 /* texture mapping */
 
 GLuint rkglShaderCreateTexture(void)

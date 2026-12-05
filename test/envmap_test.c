@@ -152,6 +152,7 @@ void assert_mirror_array(void)
 void assert_fresnel(void)
 {
   rkglFresnel fresnel;
+  zAABox3D proxy;
   zShape3D shape;
   zOpticalInfo oi;
   zFrame3D frame;
@@ -162,7 +163,9 @@ void assert_fresnel(void)
   zAssert( rkglFresnelInit,
     zRGBIsZero( &fresnel.reflectivity ) && fresnel.transmission == 0 && fresnel.ior == 1 && fresnel.roughness == 0 &&
     zVec3DIsTiny( &fresnel.center ) && fresnel.frame == NULL && fresnel.shape == NULL &&
-    fresnel._list == -1 && fresnel.cubemap.texid == 0 && fresnel.shader_program == 0 );
+    !fresnel.proxy_enabled && fresnel._list == -1 && fresnel.cubemap.texid == 0 && fresnel.shader_program == 0 &&
+    fresnel._back_program == 0 && fresnel._back_texid == 0 && fresnel._back_fb == 0 &&
+    fresnel._back_width == 0 && fresnel._back_height == 0 );
 
   zOpticalInfoCreateSimple( &oi, 0.5, 0.5, 0.5, NULL );
   zOpticalInfoSetReflectivity( &oi, 0.1, 0.2, 0.3 );
@@ -203,6 +206,12 @@ void assert_fresnel(void)
   zVec3DCreate( &c, -1, 1, 3 );
   zAssert( rkglFresnelUpdateCenter, zVec3DEqual( &fresnel.center, &c ) );
   zShape3DDestroy( &shape );
+
+  zAABox3DCreate( &proxy, -10, -10, 0, 10, 10, 3 );
+  rkglFresnelSetProxy( &fresnel, &proxy );
+  zAssert( rkglFresnelSetProxy, fresnel.proxy_enabled && zAABox3DEqual( &fresnel.proxy, &proxy ) );
+  rkglFresnelSetProxy( &fresnel, NULL );
+  zAssert( rkglFresnelSetProxy (disabled), !fresnel.proxy_enabled );
 }
 
 void assert_fresnel_array(void)

@@ -2,6 +2,7 @@
  * transmissive shapes and reflective shapes other than planar polyhedra of the chain are
  * registered in the array of Fresnel shapes by rkglChainLoad() if the array is created
  * in advance, and reflect and refract the surroundings captured by cube maps.
+ * the surroundings are approximated by a box on the floor to correct the parallax.
  */
 #include <roki_gl/roki_glut.h>
 
@@ -70,6 +71,8 @@ void keyboard(unsigned char key, int x, int y)
 
 void init(void)
 {
+  zAABox3D proxy;
+
   rkglCameraInit( &cam );
   rkglCameraSetBackground( &cam, 0.6, 0.8, 1.0 );
   rkglCameraLookAt( &cam, 12, -8, 6, 0, 0, 1, 0, 0, 1 );
@@ -87,6 +90,8 @@ void init(void)
       !rkglChainLoad( &gc, &chain, NULL, &light ) ) exit( EXIT_FAILURE );
   eprintf( "%d mirrors registered (max. %d)\n", rkglMirrorArraySize(), rkglMirrorArrayCapacity() );
   eprintf( "%d Fresnel shapes registered (max. %d)\n", rkglFresnelArraySize(), rkglFresnelArrayCapacity() );
+  zAABox3DCreate( &proxy, -10, -10, 0, 10, 10, 3.2 );
+  rkglFresnelArraySetProxy( &proxy );
 }
 
 int main(int argc, char *argv[])

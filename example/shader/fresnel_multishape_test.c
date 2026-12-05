@@ -3,6 +3,7 @@
  * of Fresnel shapes by rkglEntryMultiShape() if the array is created in advance, and reflect and
  * refract the surroundings captured by cube maps.
  * a ball moving around, which is not a part of the model, is also reflected and refracted.
+ * the surroundings are approximated by the bounding box of the model to correct the parallax.
  */
 #include <roki_gl/roki_glut.h>
 
@@ -78,6 +79,7 @@ void init(void)
       ( model_id = rkglEntryMultiShape( &ms, RKGL_FACE, &light ) ) < 0 ) exit( EXIT_FAILURE );
   eprintf( "%d mirrors registered (max. %d)\n", rkglMirrorArraySize(), rkglMirrorArrayCapacity() );
   eprintf( "%d Fresnel shapes registered (max. %d)\n", rkglFresnelArraySize(), rkglFresnelArrayCapacity() );
+  rkglFresnelArraySetProxyMultiShape( &ms, 1 );
 
   zSphere3DCreate( &ball, ZVEC3DZERO, 0.6, 32 );
   zOpticalInfoCreateSimple( &oi, 0.8, 0.1, 0.1, NULL );

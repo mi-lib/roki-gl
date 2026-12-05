@@ -120,6 +120,10 @@ void assert_fresnel()
   zVec3DCreate( zFrame3DPos(&frame), 2, 0, 0 );
   fresnel.updateCenter();
   zAssert( rkglFresnel::updateCenter, zIsTiny( fresnel.center.c.x - 2 ) );
+  zAABox3D proxy;
+  zAABox3DCreate( &proxy, -1, -1, 0, 1, 1, 2 );
+  fresnel.setProxy( &proxy );
+  zAssert( rkglFresnel::setProxy, fresnel.proxy_enabled && zAABox3DEqual( &fresnel.proxy, &proxy ) );
   zShape3DDestroy( &shape );
 }
 
