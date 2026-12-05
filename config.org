@@ -1,5 +1,6 @@
 PREFIX=${HOME}/usr
 STD=
+CXXSTD=c++17
 
 # libGL and libGLU required.
 

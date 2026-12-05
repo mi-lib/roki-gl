@@ -1,3 +1,4 @@
+2026.12.05. Reflected new specification of zeda-makefile-gen.
 2026.12.05. Modified rk_view, rk_pen, and rk_anim to approximate the surroundings of Fresnel shapes by the bounding box of the models or the environment. [app]
 2026.12.05. Modified fresnel_multishape_test and fresnel_chain_test to set proxies of the surroundings. [example]
 2026.12.05. Added rkglFresnelSetProxy, rkglFresnelArraySetProxy and rkglFresnelArraySetProxyMultiShape to correct the parallax of the surroundings with a proxy box, with an internal function _rkglAABox3DEnlargePH. [rkgl_envmap_fresnel]
