@@ -1,3 +1,6 @@
+2026.12.06. Modified config.lib to enable MagickWand only if GLX is disabled, and rkgl_texture.c to include the header of MagickWand only if ZX11 is not used. [rkgl_texture]
+2026.12.06. Modified config.tools to pass the flags of MagickWand only if GLX is disabled (otherwise they come from zx11-config), and to move the compiler flags of MagickWand other than include paths from the library paths to the macros. [tools]
+2026.12.06. Modified config.tools to pass the include paths, library paths and macros of the dependent libraries as they are, without sorting them. [tools]
 2026.12.05. Reflected new specification of zeda-makefile-gen.
 2026.12.05. Modified rk_view, rk_pen, and rk_anim to approximate the surroundings of Fresnel shapes by the bounding box of the models or the environment. [app]
 2026.12.05. Modified fresnel_multishape_test and fresnel_chain_test to set proxies of the surroundings. [example]

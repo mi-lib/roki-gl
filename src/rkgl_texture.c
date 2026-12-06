@@ -6,13 +6,11 @@
 
 #include <roki_gl/rkgl_texture.h>
 
-#ifdef __ROKI_GL_USE_ZX11
+#if defined(__ROKI_GL_USE_ZX11)
 #include <zx11/zximage.h>
-#endif /* __ROKI_GL_USE_ZX11 */
-
-#ifdef __ROKI_GL_USE_MAGICKWAND
+#elif defined(__ROKI_GL_USE_MAGICKWAND)
 #include <wand/MagickWand.h>
-#endif /* __ROKI_GL_USE_MAGICKWAND */
+#endif /* __ROKI_GL_USE_ZX11 || __ROKI_GL_USE_MAGICKWAND */
 
 /* color texture mapping */
 

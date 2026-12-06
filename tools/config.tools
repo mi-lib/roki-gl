@@ -8,12 +8,14 @@ ifeq ($(CONFIG_USE_GLEW),y)
 	LINKCPP+=-lGLEW
 endif
 
+ifneq ($(CONFIG_USE_GLX),y)
 ifeq ($(CONFIG_USE_MAGICKWAND),y)
 	CFLAGS_I+=`pkg-config --cflags-only-I MagickWand`
-	CFLAGS_L+=`pkg-config --libs-only-L --cflags-only-other MagickWand`
-	CFLAGS_D+=-D__ROKI_GL_USE_MAGICKWAND
-	LINK+=`pkg-config --libs-only-l MagickWand` 
-	LINKCPP+=`pkg-config --libs-only-l MagickWand` 
+	CFLAGS_L+=`pkg-config --libs-only-L MagickWand`
+	CFLAGS_D+=-D__ROKI_GL_USE_MAGICKWAND `pkg-config --cflags-only-other MagickWand`
+	LINK+=`pkg-config --libs-only-l MagickWand`
+	LINKCPP+=`pkg-config --libs-only-l MagickWand`
+endif
 endif
 
 ifeq ($(CONFIG_USE_GLX),y)
@@ -50,6 +52,6 @@ endif
 LINK+=`roki-config -l`
 LINKCPP+=`roki-config -lcpp`
 
-INCLUDE+=$(shell echo ${CFLAGS_I} | tr ' ' '\n' | sort | uniq | xargs)
-LIB+=$(shell echo ${CFLAGS_L} | tr ' ' '\n' | sort | uniq | xargs)
-DEF+=$(shell echo ${CFLAGS_D} | tr ' ' '\n' | sort | uniq | xargs)
+INCLUDE+=${CFLAGS_I}
+LIB+=${CFLAGS_L}
+DEF+=${CFLAGS_D}
